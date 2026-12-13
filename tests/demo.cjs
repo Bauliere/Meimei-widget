@@ -1,0 +1,98 @@
+// Smoke test for the standalone page. Pass --art to refresh the two project previews.
+const {chromium}=require('playwright-core'), fs=require('fs'), path=require('path');
+const {pathToFileURL}=require('url'), assert=require('node:assert/strict');
+const zlib=require('node:zlib');
+const root=path.resolve(__dirname,'..');
+const widget=fs.readFileSync(path.join(root,'widgets/bauliere/meimei/widget.owl'));
+const url=process.argv.find(arg=>arg.startsWith('https://'))||pathToFileURL(path.join(root,'docs/index.html')).href;
+async function art(page,es){
+ const result=await page.evaluate(()=>{
+  const png=(canvas)=>canvas.toDataURL('image/png').split(',')[1];
+  const frame=document.createElement('canvas');
+  frame.width=480;frame.height=360;
+  const sheet=document.createElement('canvas');
+  sheet.width=5*320+4*6;sheet.height=240;
+  const ctx=sheet.getContext('2d'),fg=frame.getContext('2d');
+  ctx.imageSmoothingEnabled=fg.imageSmoothingEnabled=false;
+  ctx.fillStyle='#131328';ctx.fillRect(0,0,sheet.width,sheet.height);
+  for(let i=0;i<5;i++){
+   draw(1.5,{...state,stamp:-10,look:i,scene:[2,1,3,0,3][i],sky:[2,2,3,3,2][i],day:i+1});
+   if(i===0)fg.drawImage(screenCanvas,0,0,480,360);
+   ctx.drawImage(screenCanvas,i*326,0,320,240);
+  }
+  return [png(frame),png(sheet)];
+ });
+ for(const [i,f] of ['widgets/bauliere/meimei/preview.png',es?'docs/collection-es.png':'docs/collection.png'].entries()){
+  if(es&&i===0)continue;
+  const bytes=Buffer.from(result[i],'base64');
+  assert.ok(bytes.length<300000);
+  fs.writeFileSync(path.join(root,f),bytes);
+ }
+}
+(async()=>{
+ const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
+ const errors=[];
+ try{
+  for(const mobile of [false,true]){
+   const p=await browser.newPage(mobile?{
+    viewport:{width:360,height:800},locale:'es-MX',userAgent:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36',isMobile:true,hasTouch:true
+   }:{viewport:{width:1320,height:820},locale:'en-US'});
+   p.on('pageerror',e=>errors.push(e.message.slice(0,150)));
+   await p.goto(url,{waitUntil:'load',timeout:30000});
+   await p.waitForFunction(()=>window.ready,null,{timeout:7000});
+   assert.equal(await p.evaluate(()=>lang),mobile?'es':'en');
+   if(process.argv.includes('--art'))await art(p,mobile);
+   const trigger=async selector=>mobile?p.tap(selector):p.click(selector);
+   const link=await p.getAttribute('#install','href');
+   if(mobile){
+    assert.ok(link.startsWith('intent://')&&link.includes('package=dev.omalauncher;'));
+    const compressed=Buffer.from(link.split('owl1.')[1].split(';')[0],'base64url');
+    assert.ok(zlib.inflateRawSync(compressed).equals(widget));
+   }else{
+    const [download]=await Promise.all([p.waitForEvent('download',{timeout:5000}),trigger('#install')]);
+    assert.ok(fs.readFileSync(await download.path()).equals(widget));
+   }
+   for(let i=0;i<5;i++){
+    await trigger('#looks button:nth-child('+(i+1)+')');
+    assert.equal(await p.evaluate(()=>state.look),i);
+   }
+   await trigger(mobile?'#en':'#es');
+   assert.equal(await p.textContent('#name'),mobile?'Goofy':'Tontito');
+   for(let i=0;i<7;i++)await p.selectOption('#mood',String(i));
+   await p.selectOption('#mood','0');
+   for(let i=0;i<4;i++)await p.selectOption('#scene',String(i));
+   const b=await p.locator('#game').boundingBox();
+   const tx=x=>b.x+x*b.width/160,ty=y=>b.y+y*b.height/120;
+   for(const [x,y,act] of [[50,70,'five'],[80,39,'pet'],[128,95,'feed'],[128,95,'full'],
+     [18,94,'play'],[24,65,'nap'],[76,50,'dream'],[24,65,'wake'],[145,12,'sky'],
+     [70,112,'stats'],[140,112,'motion']]){
+    if(mobile)await p.touchscreen.tap(tx(x),ty(y));
+    else await p.mouse.click(tx(x),ty(y));
+    assert.equal(await p.evaluate(()=>state.act),act);
+   }
+   if(!mobile){
+    await p.mouse.move(tx(55),ty(39));await p.mouse.down();
+    await p.mouse.move(tx(98),ty(39),{steps:6});await p.mouse.up();
+    assert.equal(await p.evaluate(()=>state.pets),3);
+   }
+   await trigger('#how');await trigger('#tips button:nth-child(2)');
+   assert.equal(await p.evaluate(()=>state.act),'five');
+   const renders=await p.evaluate(()=>{
+    let n=0;
+    for(let look=0;look<5;look++)for(let sky=1;sky<4;sky++)for(const mood of moods){
+     for(const act of ['','play','pet','feed','dream','five']){
+      draw(1.55,{...state,look,sky,mood,act,stamp:act?1.21:-10,reduced:false});n++;
+     }
+    }
+    return n;
+   });
+   for(const width of mobile?[320,360,390,425,768]:[801,960,1120,1440]){
+    await p.setViewportSize({width,height:800});
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width);
+   }
+   console.log((mobile?'Android viewport':'Desktop')+' passed · '+renders+' scene combinations');
+   await p.close();
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+})().catch(e=>{console.error(String(e.stack).slice(0,500));process.exitCode=1});

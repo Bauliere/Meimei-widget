@@ -1,0 +1,241 @@
+// Shared scene. blit and ink expand to OWL image and Canvas primitives.
+let t = reduced ? floor(time*3)/3 : time
+let a = active ? age : 0
+let feeding = active && act == "feed"
+let purring = active && (act == "pet" || act == "dream")
+let high = active && act == "five"
+let playing = active && act == "play"
+let reacting = high || purring || playing || feeding || active && act == "wake"
+let snooze = asleep && !high && !playing && !feeding
+let grumpy = mood == "angry" && !reacting
+let sad = mood == "sad" && !reacting
+let hungry = mood == "hungry" && !reacting
+let dance = mood == "dance" && !reacting
+let goofy = look == 4
+let alien = look == 2
+let v = alien ? 1 : 0
+let pulse = reduced ? 0 : 1
+let tick = floor(t*6)
+let drift = floor(t/2.65)%7
+let stillEye = [0,4,0,5,0,0,0][drift]
+let blink = t%4.6 < 0.14 || (t%11.7 > 11.1 && t%11.7 < 11.23)
+let crouch = playing ? round(3*max(0,1-abs(a-0.25)*4)) : 0
+let spring = high ? max(0,1-abs(a-0.32)*3.2) : 0
+let joy = purring ? sin(a*(5+move*1.6))*max(0,1-a/2.45) : 0
+let lift = pulse*round(high ? spring*5 : playing ? (a>0.28 && a<1.98 ? 6*abs(sin((a-0.28)*5.55)) : 0) : dance ? 3*abs(sin(t*4.4)) : active && act == "wake" ? 4*max(0,1-abs(a-0.4)*2) : 0)
+// Leave headroom for the cap and the antennae when Meimei jumps.
+let hop = look == 1 || alien ? min(2,lift) : lift
+let nibble = feeding && a > 0.64 && a < 1.86
+let full = active && act == "full"
+let cheeks = (purring && !snooze) || (feeding && a>1.55) || full
+let glance = playing ? round(-4*cos(a*3.14)) : feeding && a<0.8 ? 3 : dance ? round(2*sin(t*4.4)) : purring ? round(side*3) : grumpy ? round(sin(t*9)*0.7) : 0
+let hx = pulse*glance
+let breath = round(sin(t*(snooze ? 1.7 : 2.4)))
+let hy = (snooze ? 5 : sad ? 3 : grumpy ? 1 : 0) + pulse*(breath + crouch + (nibble ? round(2*sin(16*a)) : 0) - round(joy*2)) - hop
+let tilt = (goofy ? -4 : 0) + pulse*(purring ? side*(5+round(joy*3)) : dance ? round(5*sin(4.4*t)) : snooze ? 6 : feeding ? round(4*sin(5*a)) : full ? round(6*sin(a*12)) : high ? move*3-4 : active && act == "wake" ? round(6*sin(a*10)*max(0,1-a)) : 0)
+let batting = playing && a>0.35 && a<2
+let wave = high ? round(6*sin(a*(7+move*1.6))*max(0,1-a/2.2)) : batting ? round(6*sin(6*a)) : 0
+let px = 32+pulse*(wave+(playing ? -4 : 0))
+let py = 56-hop+pulse*((snooze ? 5 : purring ? -2 : 0)+breath-(high ? round(6*spring) : batting ? round(3*abs(sin(5*a))) : 0))
+let big = high ? pulse*round(6*spring) : 0
+let tailPose = floor(t*(playing ? 5 : dance ? 3 : snooze ? 0.6 : 1.6))%4
+let twitch = pulse*(t%5.4<0.42 ? round(12*sin(t%5.4*16)) : 0)
+let leftEar = grumpy ? -25 : sad ? -18 : snooze ? -9 : purring ? -11 : twitch
+let rightEar = sad || grumpy ? 22 : purring ? 12 : snooze ? 16 : t%9.1<0.38 ? -10 : 0
+let drop = playing ? min(1,a/2.7) : 0
+let ballX = playing ? round(10+(26+5*move)*abs(sin(drop*6.28))*(1-drop)) : 10
+let ballY = playing ? round(83-(24+move*4)*abs(sin(drop*(2+move)*pi))*(1-drop)) : 83
+let nose = feeding && a < 0.7
+let lick = (feeding && a>1.86 && a<2.23) || (look==3 && !snooze && !grumpy && !sad && !nibble && t%6<5.3)
+let eyes = snooze ? 2 : purring || (feeding && a>0.78) || full ? 1 : blink ? 6 : sad ? 3 : grumpy || mood == "tired" && !reacting ? 8 : hungry || playing ? 4 : high && a<1 ? 7 : nose ? 5 : stillEye
+let lips = nibble ? (floor(a*9)%2==0 ? 2 : 1) : lick ? 5 : grumpy ? 4 : sad ? 3 : high || purring || dance || full ? 1 : hungry && t%4>3.1 ? 2 : 0
+let eyeGap = goofy ? 4 : 0
+let skyColor = scene == 3 ? #b5c6ff : #fff3db
+
+blit(alps,scene,0,0)
+if (weather == 1) {
+  ink(0,0,160,103,alpha(#182555,0.25))
+}
+for k in range(4) {
+  let steam = (t*5+k*4)%16
+  ink(30+round(sin(steam*0.45)*2),60-floor(steam),2+floor(steam/7),2,alpha(skyColor,0.6-steam*0.032))
+}
+if (scene == 3) {
+  for k in range(7) {
+    ink((k*37+6)%158,6+k*5%31,1,1,alpha(#fffde6,abs(sin(t*1.9+k))))
+  }
+}
+if (weather == 1 || weather == 2) {
+  for k in range(reduced ? 12 : 42) {
+    let sy = (k*47 + t*(weather == 1 ? 100+(k%4)*12 : 9+(k%6)*1.4))%107
+    let sx = (k*63 + 8 + (weather == 1 ? -sy*0.16 : sin(k*3+t*1.7)*5) +160)%160
+    let sz = k%3==0 ? 2 : 1
+    if (weather == 1) {
+      ink(floor(sx),floor(sy),1,4+k%5,alpha(#d2f0ff,0.54))
+      ink(floor(sx)-1,floor(sy)+4+k%5,1,2,alpha(#bcdcff,0.36))
+    } else {
+      ink(floor(sx),floor(sy),sz,sz,alpha(#fffefa,0.88))
+    }
+  }
+}
+blit(shade,0,38,96,83,8)
+blit(tail,v*3+(tailPose==3 ? 1 : tailPose),99,65-hop)
+blit(torso,v,46,56-hop,68,46+round(hop*0.42))
+rotate(tilt,80+hx,48+hy) {
+  rotate(leftEar,57+hx,30+hy) {
+    blit(earL,v,44+hx,13+hy)
+  }
+  rotate(rightEar,102+hx,30+hy) {
+    blit(earR,v,94+hx,13+hy)
+  }
+  blit(face,v,42+hx,16+hy)
+  if (alien) {
+    for k in range(2) {
+      let bx = 70+hx+20*k
+      let by = 22+hy
+      let sway = round(2*sin(4*t+k))
+      for j in range(14) {
+        ink(bx+round((k*2-1)*j*0.55+sway*j/14),by-j,2,1,#194733)
+        ink(bx+round((k*2-1)*j*0.55+sway*j/14),by-j,1,1,#afff60)
+      }
+      blit(bulb,0,bx+(k*2-1)*7+sway-3,by-19)
+    }
+  }
+  if (look == 1) {
+    blit(cap,0,44+hx,1+hy)
+    blit(pom,0,116+hx+round(sin(t*3)),22+hy+round(2*sin(t*3)))
+  }
+  blit(eye,eyes,54+hx,31+hy+eyeGap)
+  blit(eye,high && a>=1 && a<1.5 ? 1 : eyes,88+hx,31+hy-eyeGap)
+  if (grumpy || sad) {
+    for k in range(11) {
+      let sy = grumpy ? round(k*0.48) : 5-round(k*0.48)
+      ink(59+hx+k,30+hy+sy+eyeGap,2,2,#261c32)
+      ink(99+hx-k,30+hy+sy-eyeGap,2,2,#261c32)
+    }
+  }
+  if (cheeks) {
+    ink(55+hx,50+hy,9,3,alpha(#ff8290,0.69))
+    ink(96+hx,50+hy,9,3,alpha(#ff8290,0.69))
+  }
+  blit(mouth,lips,71+hx,57+hy)
+  if (sad && t%4 < 2.1) {
+    let tear = floor((t%4)*5)
+    ink(101+hx,46+hy+tear-eyeGap,2,3,#85c9f4)
+    ink(101+hx,46+hy+tear-eyeGap,1,1,#ffffff)
+  }
+}
+blit(arm,v,px+9,py+12,35,33+(56-py))
+rotate(pulse*(high ? wave*2 : batting ? -13 : purring ? round(joy*5) : 0),px+20,py+24) {
+  blit(paw,v,px-big,py-big,38+2*big,34+2*big)
+}
+if (high && a < 1.18) {
+  for k in range(5) {
+    let ray = k*0.91+2.7+0.35*move
+    let radius = 18+a*(14+move*4)
+    let sx = 49+round(radius*cos(ray))
+    let sy = 68+round(radius*sin(ray))
+    ink(sx-2,sy,5,1,#fff5a4)
+    ink(sx,sy-2,1,5,#fff5a4)
+    ink(sx,sy,1,1,#ffffff)
+  }
+}
+blit(dish,0,117,82+(feeding && a<0.22 ? 1 : 0))
+rotate(playing ? round(720*drop) : 0,ballX+10,ballY+10) {
+  blit(ball,0,ballX,ballY)
+}
+if (nose) {
+  let u = a/0.70
+  let tx = round(124-53*u)
+  let ty = round(80-23*u-(9+move*3)*sin(pi*u))
+  rotate(round(-28*sin(u*pi)),tx+10,ty+6) {
+    blit(fish,0,tx,ty)
+  }
+}
+if (nibble) {
+  for k in range(6) {
+    let z = (a*2+k*0.3)%1
+    ink(80+(k%2==0 ? -1 : 1)*round(7+z*12),62+round(z*z*14-4*sin(pi*z)),2,2,#ffaf63)
+  }
+}
+if (purring || high && a>0.62 || feeding && a>1.25 || full) {
+  for k in range(3) {
+    let rise = (a*0.72+0.32*k)%1
+    let sz = 5+round(6*sin(pi*rise))
+    blit(heart,0,round(110+6*k+3*sin(t*5+k)),round(54-34*rise),sz,sz)
+  }
+}
+if (active && act == "dream") {
+  let dreamY = round(34+2*sin(a*5))
+  ink(123,dreamY,26,18,#423150)
+  ink(124,dreamY+1,24,16,#fff7e2)
+  ink(124,dreamY+19,4,3,#fff7e2)
+  ink(120,dreamY+23,2,2,#fff7e2)
+  if (move == 0) {
+    blit(heart,0,130,dreamY+3,12,12)
+  } else if (move == 1) {
+    blit(ball,0,130,dreamY+3,12,12)
+  } else {
+    blit(fish,0,126,dreamY+3)
+  }
+}
+if (dance) {
+  for k in range(3) {
+    let z = (t*0.53+k*0.34)%1
+    let mx = round(119+6*k+sin(8*z)*4)
+    let my = round(59-34*z)
+    ink(mx,my,5,3,#35204c)
+    ink(mx+3,my-7,2,9,#35204c)
+    ink(mx+4,my-7,4,2,#35204c)
+    ink(mx,my,3,2,#ffcba6)
+  }
+}
+if (snooze) {
+  for k in range(3) {
+    let z = (t*0.45+k/3)%1
+    label("z",116+round(z*10),32-round(z*24),7+3*z,#fff9df)
+  }
+}
+if (grumpy) {
+  for k in range(2) {
+    let xSign = 113+7*k
+    let ySign = 21+round(sin(t*6))
+    ink(xSign,ySign,2,4,#ff575a)
+    ink(xSign,ySign+7,2,4,#ff575a)
+    ink(xSign-2+4*k,ySign+3,4,2,#ff575a)
+    ink(xSign-2+4*k,ySign+6,4,2,#ff575a)
+  }
+}
+if ((hungry || grumpy || sad) && t%5<3.8) {
+  let wob = round(sin(t*4))
+  ink(121,48+wob,29,18,#30233e)
+  ink(122,49+wob,27,16,#fff3db)
+  ink(124,66+wob,4,3,#30233e)
+  ink(120,69+wob,2,2,#30233e)
+  blit(fish,0,125,51+wob)
+}
+if (weather==1) {
+  for k in range(6) {
+    let u = (t*2+k*0.3)%1
+    let sx = (k*37+floor(t*2+k*0.3)*13)%160
+    ink(sx,96+k%4,2+round(u*5),1,alpha(#d9edff,1-u))
+    ink(sx-1,94+k%4-round(2*sin(u*pi)),1,1,alpha(#d9edff,1-u))
+  }
+}
+if (weather==2) {
+  for k in range(reduced ? 3 : 10) {
+    let xSnow = round((k*67+6*sin(t+k)+166)%160)
+    let ySnow = floor((t*(16+k%3)+k*43)%110)
+    if (xSnow<51 || xSnow>109 || ySnow<20 || ySnow>67) {
+      ink(xSnow,ySnow,2,2,alpha(#fffdf4,0.9))
+    }
+  }
+}
+ink(0,104,160,16,#191930)
+ink(0,104,160,1,#706481)
+ink(40,109,0.6,7,#554d68)
+ink(123,109,0.6,7,#554d68)
+label(dayText,20,112.5,day>999 ? 5.5 : 6.8,#fae3c5)
+label(statusText,81,112.5,6.8,#fff4dc)
+blit(heart,0,127,108,9,9)
+label(scoreText,146,112.5,6.8,#ffb1ae)

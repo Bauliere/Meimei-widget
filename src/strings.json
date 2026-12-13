@@ -1,0 +1,146 @@
+{
+  "es": {
+    "names": [
+      "Meimei",
+      "Navideño",
+      "Alien",
+      "Travieso",
+      "Tontito"
+    ],
+    "day": "Día",
+    "meals": "Comidas",
+    "pets": "Mimos",
+    "games": "Juegos",
+    "fives": "Choques",
+    "weather": [
+      "Automático",
+      "Llueve",
+      "Nevando",
+      "Despejado"
+    ],
+    "quiet": "Modo suave",
+    "lively": "Modo normal",
+    "moods": {
+      "sleep": "Soñando…",
+      "angry": "¡Mi comida!",
+      "sad": "¿Y mi pez?",
+      "hungry": "Tengo hambre",
+      "dance": "¡Esa canción!",
+      "tired": "Sin pilas…"
+    },
+    "responses": {
+      "pet": [
+        "Prrrr…",
+        "Más mimos",
+        "Miau ♡"
+      ],
+      "five": [
+        "¡Choca!",
+        "¡Esos cinco!",
+        "¡Otra vez!"
+      ],
+      "feed": [
+        "Ñam ñam",
+        "¡Pescadito!",
+        "Qué rico"
+      ],
+      "play": [
+        "¡Lo atrapé!",
+        "¡A jugar!",
+        "Mi estambre"
+      ],
+      "wake": [
+        "¿Ya es hoy?",
+        "Bueeen día",
+        "¡Hola!"
+      ],
+      "nap": [
+        "Una siesta…",
+        "Zzz…",
+        "Un ratito"
+      ],
+      "dream": [
+        "Prrr…",
+        "Zzz…",
+        "Sueño bonito"
+      ],
+      "full": [
+        "Estoy lleno",
+        "¡Ya comí!",
+        "Barriguita"
+      ]
+    }
+  },
+  "en": {
+    "names": [
+      "Meimei",
+      "Santa",
+      "Alien",
+      "Rascal",
+      "Goofy"
+    ],
+    "day": "Day",
+    "meals": "Meals",
+    "pets": "Pets",
+    "games": "Games",
+    "fives": "Fives",
+    "weather": [
+      "Auto weather",
+      "Rain",
+      "Snow",
+      "Clear skies"
+    ],
+    "quiet": "Less motion",
+    "lively": "Full motion",
+    "moods": {
+      "sleep": "Dreaming…",
+      "angry": "Feed me!",
+      "sad": "Miss my fish",
+      "hungry": "I'm hungry",
+      "dance": "My song!",
+      "tired": "Low power…"
+    },
+    "responses": {
+      "pet": [
+        "Purrr…",
+        "More pets",
+        "Meow ♡"
+      ],
+      "five": [
+        "Up high!",
+        "High five!",
+        "Again!"
+      ],
+      "feed": [
+        "Nom nom",
+        "Fish time!",
+        "So good"
+      ],
+      "play": [
+        "Got it!",
+        "Let's play!",
+        "My yarn!"
+      ],
+      "wake": [
+        "Morning?",
+        "Big stretch",
+        "Hi there!"
+      ],
+      "nap": [
+        "Nap time…",
+        "Zzz…",
+        "Just a bit"
+      ],
+      "dream": [
+        "Purrr…",
+        "Zzz…",
+        "Sweet dreams"
+      ],
+      "full": [
+        "I'm full",
+        "Just ate!",
+        "Full belly"
+      ]
+    }
+  }
+}

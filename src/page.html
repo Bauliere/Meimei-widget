@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14162b">
+<meta name="description" content="Meet Meimei, a tiny pixel-art snow leopard for OmaLauncher. Try the interactive widget and give a high five.">
+<title>Meimei · Bauliere</title>
+<style>
+:root{color-scheme:dark;--cream:#fff2da;--soft:#d2cbe1;--gold:#ffd18c;--line:#595574;--dark:#16162f;--mono:'Cascadia Mono','SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse at 68% 80%,#45385f,transparent 72%),linear-gradient(180deg,#101428,#1c1f3c 60%,#39345c);color:var(--cream);font:16px system-ui,sans-serif}
+#peaks{position:fixed;inset:0;width:100%;height:100%;z-index:-1;image-rendering:pixelated}
+header,main{width:min(1120px,90%);margin-inline:auto}
+header,header nav,.by,.github,.langs,.row,.bar,.links,.help{display:flex;align-items:center}
+header{justify-content:space-between;padding:clamp(20px,4.8vh,52px) 0}
+nav{gap:26px}
+a,button,select{font:inherit;color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,select{border:0;background:none;padding:0}
+button,a,select,canvas{touch-action:manipulation}
+a:focus-visible,button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #9ce9e1;outline-offset:5px}
+[hidden]{display:none!important}
+.by,.github,.langs{gap:10px;font:700 15px var(--mono)}
+.by svg{width:26px;fill:#ffb098}
+.github svg{width:20px;fill:currentColor}
+.langs{gap:2px;color:#b2accd;font-size:14px}
+.langs button{padding:7px}
+.langs button[aria-pressed=true],.langs button:hover,.by:hover,.github:hover,.help:hover{color:var(--gold)}
+main{flex:1;display:grid;grid-template-columns:0.89fr 1.25fr;column-gap:6%;grid-template-rows:auto auto;align-content:center;align-items:center;padding:3vh 0 12vh}
+.intro{align-self:end}
+h1{margin:0}
+h1 svg{display:block;width:min(95%,365px);height:auto;overflow:visible}
+.intro p{margin:24px 0 0;color:var(--soft);line-height:1.52;max-width:350px;font-size:clamp(16px,1.4vw,20px);text-wrap:pretty}
+.machine{grid-column:2;grid-row:1/3;align-self:center;min-width:0;position:relative;background:#e6dbd1;box-shadow:inset 0 5px #fff4e1,inset 4px 0 #fcf0e0,inset -5px -5px #c8b8ba,0 9px #91859d,0 12px 0 3px #131126,0 34px 54px -12px #09072190;border:3px solid #131126;border-radius:25px 25px 54px 25px;padding:3.4% 3.4% 0}
+.screen{padding:1.6%;background:#28253f;border:3px solid #16132e;box-shadow:0 3px #fff3e0,0 -3px #b0a0a4;border-radius:12px}
+#game{display:block;cursor:pointer;width:100%;aspect-ratio:4/3;height:auto;touch-action:none;user-select:none;outline-offset:1px;background:#191930}
+.bar{gap:10px;min-height:50px;padding:2.4% 2% 2.9%;color:#57516a}
+.led{width:9px;height:9px;background:#e65967;border:2px solid #ad475c;border-radius:50%;box-shadow:0 1px #fff3db,0 0 8px #fa8171}
+.bar small{font:bold 12px var(--mono);letter-spacing:.09em;text-shadow:0 1px #fff6e4}
+.holes{margin-left:auto;display:flex;gap:6px;transform:skew(-16deg);padding-right:2%}
+.holes i{background:#4d455c;display:block;height:23px;width:5px;border-radius:5px;box-shadow:1px 2px #fff3e1,inset 0 3px #201c31}
+.controls{align-self:start;margin-top:34px;min-width:0}
+.row{justify-content:space-between;font:700 13px var(--mono);letter-spacing:.09em;color:var(--gold);text-transform:uppercase}
+.row span:last-child{color:#e3daef;font-weight:400}
+#looks{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(6px,.85vw,12px);margin:13px 0 18px}
+#looks button{border-radius:9px;overflow:hidden;border:2px solid #736889;background:#272841;box-shadow:0 3px #13142b;position:relative}
+#looks button[aria-pressed=true]{border-color:var(--gold);box-shadow:0 3px #b97155,0 0 0 2px #151327}
+#looks canvas{width:100%;height:auto;display:block;image-rendering:pixelated}
+#looks button:hover{border-color:#fff2da}
+.knobs{display:flex;gap:12px}
+.knobs label{flex:1;position:relative;min-width:0}
+.knobs label:after{content:'';position:absolute;right:13px;top:42%;width:6px;height:6px;border:solid #d6cedf;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);pointer-events:none}
+select{width:100%;appearance:none;font:14px var(--mono);background:#171730a8;border:1px solid #6c6388;border-radius:7px;padding:12px 24px 12px 12px}
+option{background:#201f3a}
+select:hover{border-color:var(--cream)}
+.links{margin-top:29px;gap:clamp(14px,2.1vw,26px);flex-wrap:wrap}
+.cta{font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:10px;justify-content:center;padding:13px 18px;border-radius:8px;background:var(--gold);color:#261e37;box-shadow:0 4px #b06b5a,0 6px #17132b}
+.cta:hover{background:#ffdfac}
+.cta:active,#looks button:active{transform:translateY(2px)}
+.help{gap:7px;font-size:15px;font-weight:600;color:#f2e8e5}
+.help i{display:inline-grid;place-items:center;width:18px;height:18px;font:700 13px var(--mono);border:1.5px solid currentColor;border-radius:50%}
+dialog{background:#211f38;color:var(--cream);width:min(440px,92%);padding:26px 28px;border:2px solid #746888;border-radius:16px;box-shadow:0 10px #100e22}
+dialog::backdrop{background:#0b0b21c9}
+dialog h2{font:bold 21px var(--mono);color:var(--gold);margin:0}
+dialog .close{position:absolute;top:14px;right:14px;font-size:24px;padding:3px 9px}
+dialog p{color:var(--soft);font-size:14px;line-height:1.55;margin-bottom:0}
+#tips{margin-top:18px}
+#tips button{display:flex;width:100%;padding:10px 0;justify-content:space-between;border-bottom:1px solid #443d59;font-size:14px}
+#tips button:hover{color:var(--gold)}
+#tips b{color:#ffb398}
+@media(max-width:980px){
+main{column-gap:4%;grid-template-columns:1fr 1.27fr}
+.links{gap:14px}.cta{font-size:14px;padding:12px}.help{font-size:14px}
+}
+@media(max-width:800px){
+header,main{width:min(91%,495px)}header{padding:17px 0 22px}
+main{display:flex;flex-direction:column;justify-content:center;padding:0 0 58px}
+.intro,.controls,.machine{width:100%;align-self:center}
+h1 svg{width:min(60%,245px);margin:auto}
+.intro p{margin:13px auto 18px;max-width:none;font-size:14px;text-align:center}
+.machine{border-radius:18px 18px 34px 18px;padding:3.5% 3.5% 0;box-shadow:inset 0 4px #fff4e1,inset 3px 0 #fcf0e0,inset -4px -4px #c8b8ba,0 6px #91859d,0 8px 0 2px #131126,0 25px 48px -15px #09072190}
+.bar{min-height:35px}.holes i{height:17px;width:4px}.bar small{font-size:10px}
+.controls{margin-top:32px}#looks{gap:9px;margin:10px 0 16px}
+.links{margin-top:22px;justify-content:center;gap:26px}
+nav{gap:12px}.github{font-size:0;gap:0}
+}
+@media(max-width:375px){.links{gap:14px}.help,.cta{font-size:13px}select{font-size:13px;padding-left:8px}.intro p{font-size:13px}}
+</style>
+</head>
+<body>
+<canvas id="peaks" aria-hidden="true"></canvas>
+<header>
+ <a class="by" href="https://github.com/Bauliere"><svg viewBox="0 0 19 17" aria-hidden="true"><path d="M5 1h3v1h1v4H8v1H5V6H4V2h1zm6 0h3v1h1v4h-1v1h-3V6h-1V2h1zM1 6h2v1h1v3H3v1H1v-1H0V7h1zm15 0h2v1h1v3h-1v1h-2v-1h-1V7h1zM7 8h5v1h1v2h2v2h1v3h-1v1h-4v-1H8v1H4v-1H3v-3h1v-2h2V9h1z"/></svg>Bauliere</a>
+ <nav>
+  <div class="langs"><button lang="es" id="es">ES</button> / <button lang="en" id="en">EN</button></div>
+  <a class="github" href="https://github.com/Bauliere/Meimei-widget" aria-label="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .7a11.6 11.6 0 0 0-3.7 22.6c.6.1.8-.3.8-.6v-2.3c-3.2.7-3.9-1.4-3.9-1.4-.5-1.4-1.3-1.7-1.3-1.7-1-.8.1-.8.1-.8 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.4-2.3 1.2-3.1-.1-.3-.6-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.7 1.6.3 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.5-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.1v3.2c0 .3.2.7.8.6A11.6 11.6 0 0 0 12 .7Z"/></svg>GitHub</a>
+ </nav>
+</header>
+<main>
+ <div class="intro">
+  <h1 aria-label="Meimei"><svg id="title" viewBox="0 0 57 13" shape-rendering="crispEdges" aria-hidden="true"></svg></h1>
+  <p id="sub"></p>
+ </div>
+ <section class="machine" aria-label="Meimei">
+  <div class="screen"><canvas id="game" width="960" height="720" tabindex="0" aria-describedby="sub"></canvas></div>
+  <div class="bar"><span class="led"></span><small>OMA · 01</small><div class="holes"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+ </section>
+ <div class="controls">
+  <div class="row"><span id="counter"></span><span id="name" aria-live="polite"></span></div>
+  <div id="looks"></div>
+  <div class="knobs">
+   <label><select id="scene"></select></label>
+   <label><select id="mood"></select></label>
+  </div>
+  <div class="links">
+   <a class="cta" id="install"><svg width="17" height="17" viewBox="0 0 17 17" fill="currentColor" aria-hidden="true"><path d="M7 0h3v7h4v2h-2v2h-2v2H7v-2H5V9H3V7h4zM0 12h2v3h13v-3h2v5H0z"/></svg><span id="download"></span></a>
+   <button id="how" class="help"><i aria-hidden="true">?</i><span id="howtext"></span></button>
+  </div>
+ </div>
+</main>
+<dialog id="guide"><button class="close" id="close">×</button><h2 id="head"></h2><div id="tips"></div><p id="note"></p></dialog>
+<script>
+@RUNTIME@
+</script>
+</body>
+</html>

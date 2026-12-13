@@ -1,0 +1,148 @@
+widget "Meimei" {
+  // Instagram @Bauliere_ · GitHub github.com/Bauliere/Meimei-widget
+@LICENSE@
+  meta { owl: 23; description: "@DESCRIPTION@"; version: "0.1.0"; category: "pets"; license: "MIT" }
+  size: 4x3
+  minSize: 3x2
+  padding: 0
+  background: transparent
+
+@STRINGS@
+@ASSETS@
+
+  source now = clock every 1s
+  source bat = android.battery
+  source m = android.media
+  source modes = android.modes
+
+  // Local calendar days, independent of the length of a daylight-saving day.
+  let hour = num(fmtTime(now,"H"))
+  let dateKey = floor(parseTime(fmtTime(now,"yyyy-MM-dd"),"yyyy-MM-dd","UTC")/86400) - (hour < 5 ? 1 : 0)
+  state seed = random(1,999999) persist
+  state birth = 0 persist
+  state fed = 0 persist
+  state pets = 0 persist
+  state plays = 0 persist
+  state fives = 0 persist
+  state meals = 0 persist
+  state bond = 0 persist
+  state nap = 0 persist
+  state awake = 0 persist
+  state sky = 0 persist
+  state quiet = false persist
+  state stamp = -20
+  state wall = 0
+  state act = ""
+  state move = 0
+  state held = false
+  state side = 0
+
+  when birth == 0 && now > 0 {
+    birth = dateKey
+    fed = now
+  }
+  let day = max(1,dateKey - (birth > 0 ? birth : dateKey) + 1)
+  let cycle = floor((day-1)/5)
+  let index = (day-1)%5
+  // Only swap the first two items on collision. A round's last item never changes.
+  let pack = shuffle([0,1,2,3,4],seed+cycle)
+  let prev = shuffle([0,1,2,3,4],seed+cycle-1)
+  let look = pack[cycle > 0 && index < 2 && pack[0] == prev[4] ? 1-index : index]
+  let scene = hour < 5 || hour >= 20 ? 3 : hour < 8 ? 0 : hour < 17 ? 1 : 2
+  let autoSky = floor(hash(seed,dateKey,floor(hour/3))*10)
+  let weather = sky == 0 ? (autoSky < 2 ? 1 : autoSky < (look == 1 ? 8 : 5) ? 2 : 3) : sky
+  let hunger = max(0,now - (fed > 0 ? fed : now))
+  let asleep = now < nap || (hour >= 23 || hour < 5) && now >= awake
+  let music = m.playing == true
+  let tired = bat.level != null && bat.level < 15 && bat.charging != true
+  let mood = asleep ? "sleep" : hunger >= 43200 ? "angry" : hunger >= 28800 ? "sad" : hunger >= 18000 ? "hungry" : music ? "dance" : tired ? "tired" : "calm"
+  let age = time >= stamp && now >= wall && now-wall < 6 ? time-stamp : 100
+  let active = age < (act == "stats" ? 4.5 : act == "play" ? 3 : 2.45)
+  let reduced = quiet || modes.saver == true
+  fps: reduced ? (active ? 10 : 4) : active ? 24 : music && !asleep ? 18 : asleep ? 6 : 12
+  let unit = min(tileWidth/160,tileHeight/120)
+  let ox = (tileWidth-160*unit)/2
+  let oy = (tileHeight-120*unit)/2
+
+  let dayText = str.day + " " + day
+  let scoreText = bond > 999 ? "999+" : "" + bond
+  let stats = [str.meals+" "+meals, str.pets+" "+pets, str.games+" "+plays, str.fives+" "+fives]
+  let statusText = active ? (act == "sky" ? str.weather[sky] : act == "stats" ? stats[min(3,floor(age*0.89))] : act == "motion" ? (quiet ? str.quiet : str.lively) : str.responses[act][move]) : mood == "calm" ? str.names[look] : str.moods[mood]
+
+  Canvas {
+    fill: true
+    onTap: {
+      let tx = (x-ox)/unit
+      let ty = (y-oy)/unit
+      if tx >= 0 && tx < 160 && ty >= 0 && ty < 120 {
+        held = false
+        stamp = time
+        wall = now
+        move = (move+1)%3
+        haptic("light")
+        if ty >= 104 {
+          if tx < 121 { act = "stats" }
+          else { quiet = !quiet; act = "motion" }
+        } else if tx >= 112 && ty >= 71 {
+          if fed > 0 && now >= fed && now-fed < 60 && meals > 0 {
+            act = "full"
+          } else {
+            act = "feed"
+            meals = meals+1
+            fed = now
+            bond = bond+3
+            nap = 0
+            awake = now+180
+          }
+        } else if tx < 36 && ty >= 79 {
+          act = "play"
+          plays = plays+1
+          bond = bond+2
+          nap = 0
+          awake = now+180
+        } else if tx < 35 && ty >= 49 {
+          if asleep { nap = 0; awake = now+1800; act = "wake" }
+          else { nap = now+1200; awake = 0; act = "nap" }
+        } else if tx >= 32 && tx < 73 && ty >= 56 {
+          act = "five"
+          fives = fives+1
+          bond = bond+1
+          nap = 0
+          awake = now+180
+        } else if tx < 40 || tx > 119 || ty < 10 {
+          sky = (sky+1)%4
+          act = "sky"
+        } else {
+          side = tx < 80 ? -1 : 1
+          act = asleep ? "dream" : "pet"
+          pets = pets+1
+          bond = bond+1
+        }
+      }
+    }
+    drag: horizontal
+    onDrag: {
+      if x >= ox+32*unit && x <= ox+126*unit && y > oy+6*unit && y < oy+74*unit {
+        if !held {
+          held = true
+          move = (move+1)%3
+          pets = pets+1
+          bond = bond+1
+          haptic("light")
+        }
+        stamp = time
+        wall = now
+        act = asleep ? "dream" : "pet"
+        side = clamp((x-ox-80*unit)/(27*unit),-1,1)
+      }
+    }
+    onDragEnd: { held = false }
+    translate(ox,oy) {
+      scale(unit,unit,0,0) {
+        clip(0,0,160,120) {
+@SCENE@
+        }
+      }
+    }
+  }
+}

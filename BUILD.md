@@ -1,0 +1,40 @@
+# Building Meimei
+
+The [OWL bundle](widgets/bauliere/meimei/widget.owl) and [standalone demo](docs/index.html) are checked in. Open the latter in a browser to play locally. Pass `?lang=es` or `?lang=en` to override the browser language.
+
+## Edit the widget
+
+- `src/leopard.js` draws the components of the leopard, the food and the toys on a pixel grid. `src/landscape.cjs` draws the four lighting conditions. The generated PNG layers live in `src/sprites.json`.
+- `src/widget.template` owns the daily shuffle, saved care counters, time, system signals and touch targets. The browser uses selectable sample days and moods in `src/demo.js`. It does not access a phone's clock, battery or media session to simulate care.
+- `src/scene.txt` is the shared drawing routine. Keep one statement per line. The generator expands `blit`, `ink`, `label`, loop and rotation blocks into OWL and browser canvas calls.
+- `src/strings.json` contains the in-widget text. The store metadata is in `src/build.py` and the widget header.
+
+From the project root, use Python 3.11 or newer to regenerate the OWL file, Spanish store metadata and demo.
+
+```sh
+python src/build.py
+```
+
+## Verify a build
+
+Use JDK 17 and a compatible [OmaLauncher OWL tool](https://github.com/SimonSchubert/omarchy-widgets/tree/main/tools). The widget targets OWL 23. Replace `path/to/owl.jar` below with the downloaded tool.
+
+```sh
+java -jar path/to/owl.jar check widgets/bauliere/meimei/widget.owl
+java -jar path/to/owl.jar review . widgets/bauliere/meimei/widget.owl
+python tests/check.py path/to/owl.jar
+```
+
+The Java test host runs the actual OWL code with simulated inputs. It checks drawing commands, gesture handling, persisted state, mood thresholds and the local daily rollover across a daylight saving change. It does not emulate Android's graphics driver or home screen.
+
+For browser tests or changes to the artwork, use Node.js 22 or newer with Playwright Core and Chromium. Set `CHROME_PATH` if using a local Chromium executable.
+
+```sh
+npm install --no-save --package-lock=false playwright-core
+npx playwright-core install chromium
+node src/bake.cjs
+python src/build.py
+node tests/demo.cjs --art
+```
+
+Omit `--art` to run the tests without regenerating previews. The browser test verifies that the desktop download and Android link contain the same bytes as the OWL bundle. Before a store submission, also confirm import, text size, long presses and launcher swipe behavior on real hardware.
