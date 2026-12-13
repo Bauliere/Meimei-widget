@@ -27,7 +27,11 @@ let yawning = weary && (active && act == "rouse" && a<1.75 || t%6.4>5.38)
 let goofy = costume == 4
 let alien = costume == 2
 let extraEyes = costume == 8
-let v = alien ? 1 : extraEyes ? 2 : 0
+let ghost = costume == 11
+let specter = ghost && scene == 3
+let detectiveLook = costume == 12
+let sleepyLook = costume == 13
+let v = alien ? 1 : extraEyes ? 2 : specter ? 3 : 0
 let pulse = reduced ? 0 : 1
 let tick = floor(t*6)
 let drift = floor(t/2.65)%7
@@ -38,7 +42,8 @@ let spring = high ? max(0,1-abs(a-0.32)*3.2) : 0
 let joy = purring ? sin(a*(5+move*1.6))*max(0,1-a/2.45) : 0
 let lift = pulse*round(surprise ? 5*max(0,1-abs(a-0.98)*4) : high ? spring*5 : playing ? (a>0.28 && a<1.98 ? 6*abs(sin((a-0.28)*5.55)) : 0) : dance ? 3*abs(sin(t*4.4)) : active && act == "wake" ? 4*max(0,1-abs(a-0.4)*2) : 0)
 // Leave headroom for the cap and the antennae when Meimei jumps.
-let hop = lunar || captainLook || costume == 1 || alien || costume >= 5 && costume <= 7 ? min(2,lift) : lift
+let hover = ghost && !snooze ? pulse*round(1.5+1.5*sin(t*2)) : 0
+let hop = ghost ? min(4,lift+hover) : costume >= 9 || costume == 1 || alien || costume >= 5 && costume <= 7 ? min(2,lift) : lift
 let nibble = feeding && a > 0.64 && a < 1.86
 let full = active && act == "full"
 let cheeks = (purring && !snooze) || (feeding && a>1.55) || full
@@ -46,12 +51,12 @@ let glance = playing ? round(-4*cos(a*3.14)) : feeding && a<0.8 ? 3 : dance ? ro
 let hx = pulse*glance
 let breath = round(sin(t*(snooze ? 1.7 : 2.4)))
 let nod = pulse*round(5*achoo-3*sniff)
-let vertical = nod + (peek ? 2 : snooze ? 5 : weary ? 4 : sad ? 3 : grumpy ? 1 : 0) + pulse*(breath + crouch + (nibble ? round(2*sin(16*a)) : 0) - round(joy*2)) - hop
-let hy = max(lunar || captainLook || costume == 1 || costume == 5 || costume == 6 ? 0 : alien || costume == 7 ? -2 : -10,vertical)
+let vertical = (ghost ? 3 : 0) + nod + (peek ? 2 : snooze ? 5 : weary ? 4 : sad ? 3 : grumpy ? 1 : 0) + pulse*(breath + crouch + (nibble ? round(2*sin(16*a)) : 0) - round(joy*2)) - hop
+let hy = max(costume >= 9 || costume == 1 || costume == 5 || costume == 6 ? 0 : alien || costume == 7 ? -2 : -10,vertical)
 let tiltRaw = (goofy ? -4 : 0) + pulse*(sneeze ? round(-3*sniff+7*achoo) : purring ? side*(5+round(joy*3)) : dance ? round(5*sin(4.4*t)) : peek ? -3*side : snooze ? 6 : weary ? 4 : feeding ? round(4*sin(5*a)) : full ? round(6*sin(a*12)) : high ? move*3-4 : active && act == "wake" ? round(6*sin(a*10)*max(0,1-a)) : 0)
-let tilt = lunar || captainLook ? max(-7,min(7,tiltRaw)) : tiltRaw
+let tilt = costume >= 9 ? max(-7,min(7,tiltRaw)) : tiltRaw
 let batting = playing && a>0.35 && a<2
-let wave = high ? round(4*sin(a*(7+move*1.6))*max(0,1-a/2.2)) : batting ? round(5*sin(6*a)) : 0
+let wave = greeting ? round(3*sin(t*6)) : high ? round(4*sin(a*(7+move*1.6))*max(0,1-a/2.2)) : batting ? round(5*sin(6*a)) : 0
 let px = 32+pulse*(wave+(playing ? -4 : 0))
 let py = 56-hop+pulse*((snooze ? 5 : purring ? -2 : 0)+breath-(high ? round(6*spring) : batting ? round(3*abs(sin(5*a))) : 0))
 let big = high ? pulse*round(5*spring) : 0
@@ -65,8 +70,8 @@ let ballX = playing ? round(10+(26+5*move)*abs(sin(drop*6.28))*(1-drop)) : 10
 let ballY = playing ? round(83-(24+move*4)*abs(sin(drop*(2+move)*pi))*(1-drop)) : 83
 let nose = feeding && a < 0.7
 let lick = (feeding && a>1.86 && a<2.23) || (costume==3 && !snooze && !grumpy && !sad && !nibble && t%6<5.3)
-let eyes = weary ? (yawning || blink ? 2 : 8) : snooze ? 2 : surprise ? 7 : sneeze && a>0.36 && a<0.9 ? 6 : purring || (feeding && a>0.78) || full ? 1 : blink ? 6 : sad ? 3 : grumpy || mood == "tired" && !reacting ? 8 : hungry || playing ? 4 : high && a<1 ? 7 : nose ? 5 : stillEye
-let lips = peek ? 4 : yawning ? 2 : weary ? 3 : sneeze && a>0.22 && a<0.81 ? 2 : surprise ? 1 : nibble ? (floor(a*9)%2==0 ? 2 : 1) : lick ? 5 : grumpy ? 4 : sad ? 3 : high || purring || dance || full ? 1 : hungry && t%4>3.1 ? 2 : 0
+let eyes = greeting && trait == 1 && t%16<1 ? 1 : weary ? (yawning || blink ? 2 : 8) : snooze ? 2 : surprise ? 7 : sneeze && a>0.36 && a<0.9 ? 6 : purring || (feeding && a>0.78) || full ? 1 : blink ? 6 : sad ? 3 : grumpy || mood == "tired" && !reacting ? 8 : hungry || playing ? 4 : high && a<1 ? 7 : nose ? 5 : stillEye
+let lips = greeting ? 1 : peek ? 4 : yawning ? 2 : weary ? 3 : sneeze && a>0.22 && a<0.81 ? 2 : surprise ? 1 : nibble ? (floor(a*9)%2==0 ? 2 : 1) : lick ? 5 : grumpy ? 4 : sad ? 3 : high || purring || dance || full ? 1 : hungry && t%4>3.1 ? 2 : 0
 let eyeGap = goofy ? 4 : 0
 let skyColor = scene == 3 ? #b5c6ff : #fff3db
 
@@ -177,7 +182,9 @@ blit(shade,0,38,96,83,8)
 blit(tail,v*3+(tailPose==3 ? 1 : tailPose),99,65-hop)
 blit(torso,v,46,56-hop,68,46+round(hop*0.42))
 rotate(tilt,80+hx,48+hy) {
-  if (lunar) {
+  if (ghost) {
+    blit(ghostBack,specter ? 1 : 0,30+hx,hy)
+  } else if (lunar) {
     blit(helmetBack,0,30+hx,hy)
     blit(earL,v,50+hx,16+hy,19,19)
     blit(earR,v,88+hx,16+hy,19,19)
@@ -253,10 +260,40 @@ rotate(tilt,80+hx,48+hy) {
   if (captainLook) {
     blit(captain,0,30+hx,hy)
   }
+  if (ghost) {
+    blit(ghostFront,specter ? 1 : 0,30+hx,hy)
+    if (!reduced) {
+      for j in range(2) {
+        let wisp = (t*0.56+0.5*j)%1
+        let xw = 38+hx+81*j+round(4*sin(t*2+j))
+        let yw = 33+hy-floor(23*wisp)
+        ink(xw-1,yw,4,4,alpha(#73ffeb,1-wisp))
+        ink(xw,yw-2,2,5,alpha(#f0fffa,1-wisp))
+      }
+    }
+  }
+  if (detectiveLook) {
+    blit(detective,0,30+hx,hy)
+    let inspect = pulse*(feeding ? round(10*max(0,1-abs(a-0.43)*2)) : playing ? -4 : round(sin(t*1.7)))
+    let lensX = 48+hx+inspect
+    let lensY = 29+hy+(snooze ? 11 : abs(inspect))
+    rotate(-inspect*2,lensX+7,lensY+28) {
+      blit(lens,0,lensX,lensY)
+    }
+  }
+  if (sleepyLook) {
+    blit(pajamas,0,30+hx,hy)
+  }
   if (sad && t%4 < 2.1) {
     let tear = floor((t%4)*5)
     ink(101+hx,46+hy+tear-eyeGap,2,3,#85c9f4)
     ink(101+hx,46+hy+tear-eyeGap,1,1,#ffffff)
+  }
+}
+if (sleepyLook) {
+  let hug = snooze ? 4 : purring ? 3 : 0
+  rotate(snooze ? -10 : pulse*round(3*sin(t*2)),98,94-hop) {
+    blit(teddy,0,86-hug,73-hop-hug+pulse*breath)
   }
 }
 blit(arm,v*4+reach,30,54-hop)
@@ -292,6 +329,20 @@ if (nibble) {
     ink(80+(k%2==0 ? -1 : 1)*round(7+z*12),62+round(z*z*14-4*sin(pi*z)),2,2,#ffaf63)
   }
 }
+if (feeding && lovesMeal && a > 0.8) {
+  blit(shine,0,32,24-round(6*a),11,11)
+  blit(shine,0,29,40-round(8*a),7,7)
+}
+if (greeting && !pending) {
+  let helloY = 42+pulse*round(2*sin(t*4))
+  if (trait == 2) {
+    blit(ball,0,126,helloY,17,17)
+  } else if (trait == 3 && favorite >= 0) {
+    blit(food,favorite,122,helloY)
+  } else {
+    blit(heart,0,127,helloY,14,14)
+  }
+}
 if (purring || high && a>0.62 || feeding && a>1.25 || full) {
   for k in range(3) {
     let rise = (a*0.72+0.32*k)%1
@@ -305,7 +356,9 @@ if (active && act == "dream" && !pending) {
   ink(124,dreamY+1,24,16,#fff7e2)
   ink(124,dreamY+19,4,3,#fff7e2)
   ink(120,dreamY+23,2,2,#fff7e2)
-  if (move == 0) {
+  if (favorite >= 0 && (trait == 3 || move == 2)) {
+    blit(food,favorite,127,dreamY+2,18,15)
+  } else if (move == 0 || trait == 1) {
     blit(heart,0,130,dreamY+3,12,12)
   } else if (move == 1) {
     blit(ball,0,130,dreamY+3,12,12)
@@ -438,28 +491,59 @@ if (tray) {
     ink(mx+3,76,26,25,#3c324f)
     ink(mx+6,96,20,2,#272038)
     blit(food,course*5+k,mx+4,78)
+    if (course*5+k == favorite) {
+      ink(mx+2,75,28,1,#ffc168)
+      blit(heart,0,mx+21,75,9,9)
+    }
   }
 }
 if (album) {
   ink(0,0,160,104,#201f3c)
   ink(9,4,142,1,#615370)
-  for k in range(11) {
-    let cx = 4+k%4*38
-    let cy = 9+floor(k/4)*31
+  for k in range(14) {
+    let cx = k%5*32
+    let cy = 9+floor(k/5)*31
     let available = k < visibleCount
     let selected = available && deck[k] == costume
-    ink(cx+1,cy,36,29,selected ? #ffcb78 : #544b70)
-    ink(cx+2,cy+1,34,27,available ? (selected ? #744761 : #3a375e) : #272641)
+    ink(cx+1,cy,30,29,selected ? #ffcb78 : #544b70)
+    ink(cx+2,cy+1,28,27,available ? (selected ? #744761 : #3a375e) : #272641)
     if (available) {
-      blit(portrait,deck[k],cx+3,cy+2,32,26)
+      blit(portrait,deck[k],cx+2,cy+3,28,23)
     } else {
-      ink(cx+15,cy+9,8,8,#afa3b8)
-      ink(cx+17,cy+11,4,5,#272641)
-      ink(cx+13,cy+14,12,8,#9888ab)
-      ink(cx+13,cy+14,12,2,#c1b2ca)
-      ink(cx+18,cy+17,2,3,#393354)
+      ink(cx+12,cy+9,8,8,#afa3b8)
+      ink(cx+14,cy+11,4,5,#272641)
+      ink(cx+10,cy+14,12,8,#9888ab)
+      ink(cx+10,cy+14,12,2,#c1b2ca)
+      ink(cx+15,cy+17,2,3,#393354)
     }
   }
+}
+if (journal) {
+  ink(0,0,160,104,alpha(#101127,0.69))
+  ink(7,5,146,94,#19172e)
+  ink(8,6,144,92,#796180)
+  ink(9,7,142,90,#2b2847)
+  if (confirming) {
+    blit(heart,0,71,14,18,18)
+    label(str.detail,80,42,8,#fff2dd)
+    label(str.safe,80,58,7,#f7cf91)
+  } else {
+    blit(portrait,costume,13,11,40,32)
+    label(str.chars[trait],101,16,8,#ffcf8f)
+    label(familiarText,101,27,7,#c2e5fb)
+    if (favorite >= 0) {
+      blit(food,favorite,55,32,15,13)
+    }
+    label(favoriteText,101,39,7,#fff3df)
+    ink(16,48,128,1,#62547a)
+    for j in range(4) {
+      label(summary[j],45+70*(j%2),56+11*floor(j/2),6.6,#efe1fa)
+    }
+  }
+  ink(13,76,61,17,#395467)
+  ink(86,76,61,17,confirming ? #a14056 : #57405b)
+  label(confirming ? str.cancel : str.keep,43,84,7,#edfff9)
+  label(confirming ? str.confirm : str.forget,116,84,7,#ffdfcf)
 }
 ink(0,104,160,16,#191930)
 ink(0,104,160,1,#706481)
@@ -475,8 +559,8 @@ if (tray) {
 }
 if (album || tray) {
   for j in range(7) {
-    ink((album ? 133 : 138)+j,(album ? 82 : 109)+j,2,2,#ffcb99)
-    ink((album ? 139 : 144)-j,(album ? 82 : 109)+j,2,2,#ffcb99)
+    ink((album ? 140 : 138)+j,(album ? 82 : 109)+j,2,2,#ffcb99)
+    ink((album ? 146 : 144)-j,(album ? 82 : 109)+j,2,2,#ffcb99)
   }
 } else {
   blit(heart,0,127,108,9,9)

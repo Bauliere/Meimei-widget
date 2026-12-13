@@ -4,9 +4,15 @@ Meimei is a pocket snow leopard who always has a paw up for high fives. [Try the
 
 ## A daily surprise
 
-Open the little gift beside Meimei to discover a new look. The day starts at **5 a.m. local time**. Missed gifts are kept in the album. Once you collect all eleven, the gifts stop and daily looks continue in shuffled rounds. Only an update with new looks can bring the gifts back.
+Open the little gift beside Meimei to discover a new look. The day starts at **5 a.m. local time**. Missed gifts are kept in the album. Once you collect all fourteen, the gifts stop and daily looks continue in shuffled rounds. Only an update with new looks can bring the gifts back.
 
-Tap the center of the bottom bar to open the album. Choose a portrait to wear that look for the rest of the day. Scenery rotates independently through the snowy mountains, a cherry blossom canal, a lighthouse, a lunar base and an underwater reef. The space helmet and captain’s uniform can visit all five places.
+Tap the center of the bottom bar to open the album. Choose a portrait to wear that look for the rest of the day. Scenery rotates independently through the snowy mountains, a cherry blossom canal, a lighthouse, a lunar base and an underwater reef. Watch the ghost turn translucent at night, follow the detective’s magnifying glass or tuck Meimei in with a teddy bear. Every outfit works in every scene.
+
+## What Meimei remembers
+
+Visit during the same meal period on three different days and a calm Meimei starts greeting you. Cuddles, play and feeding shape a personality over the last eight care actions. Serve a dish twice and it can become a favorite. Look for the heart on the menu and earn one extra bond point when you bring that favorite again.
+
+Tap **Day** to see the memories. **Forget** followed by **Erase** clears the learned habits and preferences on this device while keeping your album, care totals and bond.
 
 ## Care and play
 

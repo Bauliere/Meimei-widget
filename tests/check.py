@@ -13,14 +13,14 @@ WIDGET = HERE.parent / "widgets/bauliere/meimei/widget.owl"
 HOUR, DAY = 3600, 86400
 # New York's clocks advance on Sunday, March 8, 2026. Start on Saturday at 05:00.
 START = int(datetime(2026, 3, 7, 10, tzinfo=timezone.utc).timestamp())
-LOOKS, DAYS = 11, 110
+LOOKS, DAYS = 14, 140
 SEEDS = (37, 1842, 35167)
 DAILY = "day dateKey look seed total unlocked pending lastGift revealed known place".split()
-WATCH = DAILY + "mood dayText statusText active act meals pets plays fives fed bond weather sky held quiet album visibleCount tray course dishId mealtime weakUntil firstNine deck".split()
+WATCH = DAILY + "mood dayText statusText active act meals pets plays fives fed bond weather sky held quiet album visibleCount tray course dishId mealtime weakUntil firstNine firstEleven deck visits latest care tastes favorite trait familiar journal confirming greeting".split()
 
 
 def sunrise(day):
-    """Local 05:00 for these 110 days, with the offset changing on day two."""
+    """Local 05:00 for these 140 days, with the offset changing on day two."""
     return (day - 1)*DAY - (HOUR if day > 1 else 0)
 
 
@@ -76,7 +76,7 @@ def check(command, language):
     tap("gift9", sunrise(9)+1, 280, 114)
     add("day10", sunrise(10))
     add("day11", sunrise(11), reset=True)
-    add("day12", sunrise(12))
+    add("day15", sunrise(15))
     add("before_skip", 0, fresh=True, states={"seed": 37})
     add("skip20", sunrise(20), reset=True)
     add("skip21", sunrise(21))
@@ -91,10 +91,15 @@ def check(command, language):
     tap("last_gift", sunrise(102)+1, 280, 114)
     add("after_upgrade", sunrise(103), reset=True)
     tap("final_album", sunrise(103)+1, 150, 224)
-    tap("final_pick", sunrise(103)+2, 194, 170)
+    tap("final_pick", sunrise(103)+2, 30, 170)
     add("partial", sunrise(7), fresh=True, states={
         "known": 9, "unlocked": 4, "revealed": 4, "lastGift": START//DAY+3, "birth": START//DAY,
     })
+    add("v3", sunrise(18), fresh=True, states={
+        "seed": 37, "known": 11, "unlocked": 11, "revealed": 11, "lastGift": START//DAY+10, "birth": START//DAY})
+    for d in range(18,21):
+        tap(("v4",d), sunrise(d)+1,280,114)
+        add(("v4next",d), sunrise(d+1),reset=True)
     add("new", 0, fresh=True, states={"seed": 37})
     tap("unbox", 1, 280, 114)
     add("music", 5, music=True)
@@ -127,6 +132,7 @@ def check(command, language):
     tap("album", t+38.5, 160, 224)
     tap("close", t+39, 160, 224)
     tap("stats", t+41, 40, 224)
+    tap("stats_close", t+42, 80, 170)
     tap("quiet", t+46, 287, 223)
     add("reload", t+50, reset=True)
     tap("again", t+60, 263, 185)
@@ -153,6 +159,33 @@ def check(command, language):
     tap("list", 16*HOUR, 265,180)
     tap("switch", 16*HOUR+1, 160,222)
     tap("dismiss", 16*HOUR+2, 286,222)
+    add("v3partial", sunrise(7), fresh=True, states={
+        "known":11, "unlocked":4, "revealed":4, "lastGift":START//DAY+3, "birth":START//DAY})
+    add("v3same", sunrise(12), fresh=True, states={
+        "known":11, "unlocked":11, "revealed":11, "lastGift":START//DAY+11, "birth":START//DAY})
+    add("v3next",sunrise(13),reset=True)
+    add("welcome",0,fresh=True,states={
+        "known":14,"unlocked":14,"revealed":14,"visits":[3,0,0,0],"latest":[START//DAY-1,0,0,0],"care":[1,1,1]})
+    add("lost_routine",sunrise(9),reset=True)
+    add("passive", 0, fresh=True)
+    add("passive2", sunrise(2), reset=True)
+    for i in range(3):
+        t = sunrise(i+3)+60
+        tap(("m1",i), t, 265,180)
+        tap(("m2",i), t+1, 32,180)
+        tap(("m3",i), t+2, 265,180)
+        add(("m4",i), t+5, reset=True)
+    tap("open_mem", t+6, 40,224)
+    tap("confirm_mem", t+7, 232,168)
+    tap("cancel_mem", t+8, 86,168)
+    tap("confirm_again", t+9, 232,168)
+    tap("forget", t+10, 232,168)
+    add("forgotten", t+11, reset=True)
+    add("tie", 0, fresh=True, states={"tastes":[15,4,4,15],"care":[2,1,1,2,1,2]})
+    for j in range(10):
+        tap(("pet",j), j+1,160,76)
+    add("fade", sunrise(10), reset=True)
+    tap("restart_routine", sunrise(10)+1,160,76)
     lines = run([*command, language], "".join(json.dumps(v)+"\n" for v in requests.values()))
     results = dict(zip(requests, map(json.loads, lines), strict=True))
     state = {key: value["watch"] for key, value in results.items()}
@@ -173,7 +206,7 @@ def check(command, language):
     box, lid = "asset:imggiftBox0", "asset:imggiftLid0"
     assert all(box in images[k] and lid in images[k] for k in ("start", "gift1", "blocked", "skip9"))
     assert images["blocked"][lid][1] < images["blocked"][box][1]
-    assert all(box not in images[k] for k in ("opened", "day12", "skip20", "day22"))
+    assert all(box not in images[k] for k in ("opened", "day15", "skip20", "day22"))
     assert sum("imgportrait" in key for key in images["browse"]) == 2
     assert not any("imgportrait" in key for key in images["pick"])
     orders = set()
@@ -208,7 +241,7 @@ def check(command, language):
     for key in ("opened", "opened_reload"):
         s = state[key]
         assert not s["active"] and not s["pending"] and s["revealed"] == 2, key
-    for key, day in [("day12",12), ("skip20",20), ("skip21",21), ("day22",22)]:
+    for key, day in [("day15",15), ("skip20",20), ("skip21",21), ("day22",22)]:
         s = state[key]
         assert s["day"] == day and s["unlocked"] == LOOKS and not s["pending"], (key, s)
         assert s["look"] == state[37, day]["look"], key
@@ -222,7 +255,31 @@ def check(command, language):
     assert upgrade["lastGift"] == upgrade["dateKey"] and upgrade["pending"]
     for key in ("upgrade_gift", "upgrade_reload", "last_gift", "after_upgrade"):
         assert state[key]["deck"][:9] == upgrade["firstNine"]
-        assert not state[key]["pending"]
+        assert state[key]["pending"] == (key == "after_upgrade")
+    assert state["v3"]["deck"][:11] == state["v3"]["firstEleven"]
+    assert {state["v4",d]["look"] for d in range(18,21)} == {11,12,13}
+    for d in range(18,21):
+        assert state["v4",d]["deck"] == state["v4next",d]["deck"] == state["v3"]["deck"]
+        assert state["v4next",d]["pending"] == (d<20)
+    assert state["v3partial"]["deck"][:11] == state["v3partial"]["firstEleven"]
+    assert state["v3partial"]["unlocked"] == 7
+    assert not state["v3same"]["pending"] and state["v3next"]["pending"]
+    assert state["v3same"]["deck"] == state["v3next"]["deck"]
+    assert state["welcome"]["greeting"] and not state["lost_routine"]["familiar"]
+    assert state["passive2"]["visits"] == [0]*4
+    for i in range(3):
+        meal=state["m4",i]
+        assert meal["visits"] == [i+1,0,0,0] and meal["familiar"] == (i==2)
+        assert meal["tastes"] == [0]*(i+1) and meal["favorite"] == (0 if i else -1)
+        assert meal["trait"] == (3 if i==2 else 0) and meal["bond"] == [3,6,10][i], meal
+    assert state["confirm_mem"]["confirming"] and state["open_mem"]["journal"]
+    assert not state["cancel_mem"]["confirming"] and state["cancel_mem"]["favorite"] == 0
+    erased=state["forgotten"]
+    assert erased["trait"] == 0 and erased["favorite"] == -1 and erased["visits"] == erased["latest"] == [0]*4
+    assert all(erased[k] == meal[k] for k in ("deck","unlocked","bond","meals"))
+    assert state["tie"]["trait"] == 2 and state["tie"]["favorite"] == 15
+    assert state["pet",9]["care"] == [1]*8 and state["pet",9]["trait"] == 1
+    assert state["restart_routine"]["visits"] == [1,0,0,0]
     assert {upgrade["look"], state["upgrade_tomorrow"]["look"]} == {9,10}
     assert state["upgrade_tomorrow"]["pending"] and state["after_upgrade"]["revealed"] == 11
     assert state["final_pick"]["look"] == upgrade["deck"][10]

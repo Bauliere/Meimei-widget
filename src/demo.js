@@ -14,10 +14,10 @@ const locales={
   scene:'Hora del día',scenes:['Amanecer','Día','Atardecer','Noche'],
   mood:'Estado de Meimei',moods:['Feliz','Con hambre','Triste','Enojado','Bailando','Sin pilas','Dormido','Sin energía'],
   install:'Abrir en OmaLauncher',file:'Descargar .owl',how:'Cómo jugar',close:'Cerrar',
-  tips:['Cabeza|Acariciar','Patita|Chocar los cinco','Nariz|Hacer cosquillas','Plato|Elegir comida','Estambre|Jugar','Refugio|Dormir o despertar','Arriba a la izquierda|Cambiar paisaje','Arriba a la derecha|Cambiar efectos','Día|Ver cuidados','Centro de la barra|Abrir álbum','Corazón|Ajustar movimiento'],
-  note:'Llega un regalo a las 5 a. m. hasta reunir los once. Si te saltas días, Meimei guarda esas sorpresas en tu álbum. En la demo puedes avanzar el día o verlos todos. Recarga para volver a empezar.',
+  tips:['Cabeza|Acariciar','Patita|Chocar los cinco','Nariz|Hacer cosquillas','Plato|Elegir comida','Estambre|Jugar','Refugio|Dormir o despertar','Arriba a la izquierda|Cambiar paisaje','Arriba a la derecha|Cambiar efectos','Día|Ver recuerdos','Centro de la barra|Abrir álbum','Corazón|Ajustar movimiento'],
+  note:'Recibe 14 regalos, uno al día a las 5 a. m. Cuida a Meimei tres días a la misma hora o repite un plato. Toca Día para ver u olvidar sus recuerdos. En la demo puedes avanzar los días. Recarga para empezar de cero.',
   controls:'Toca a Meimei. Pulsa Intro para ver los controles.',
-  next:'Siguiente día',all:'Ver los 11',back:'Volver',preview:'Vista libre',place:'Paisaje',gift:'Abrir regalo',locked:'Por descubrir'
+  next:'Siguiente día',all:'Ver los 14',back:'Volver',preview:'Vista libre',place:'Paisaje',gift:'Abrir regalo',locked:'Por descubrir'
  },
  en:{
   sub:'Open the gift beside Meimei. Tap the raised paw for a high five or stroke that fluffy head.',
@@ -25,8 +25,8 @@ const locales={
   scene:'Time of day',scenes:['Sunrise','Day','Sunset','Night'],
   mood:'Meimei’s mood',moods:['Happy','Hungry','Sad','Grumpy','Dancing','Low power','Asleep','No energy'],
   install:'Open in OmaLauncher',file:'Download .owl',how:'How to play',close:'Close',
-  tips:['Head|Pet','Paw|High five','Nose|Tickle','Bowl|Choose food','Yarn|Play','Shelter|Nap or wake up','Top left|Change scenery','Top right|Change effects','Day|Check care stats','Middle of bar|Open album','Heart|Adjust motion'],
-  note:'A gift arrives at 5 a.m. until you have all eleven looks. Missed gifts go straight to the album. In the demo you can skip ahead or preview all eleven. Reload to start over.',
+  tips:['Head|Pet','Paw|High five','Nose|Tickle','Bowl|Choose food','Yarn|Play','Shelter|Nap or wake up','Top left|Change scenery','Top right|Change effects','Day|See memories','Middle of bar|Open album','Heart|Adjust motion'],
+  note:'Collect 14 gifts, one each day at 5 a.m. Visit at the same time on three days or serve a dish twice. Tap Day to see or erase memories. In the demo you can skip days. Reload to start over.',
   controls:'Tap Meimei. Press Enter for controls.',
   next:'Next day',all:'See all',back:'Back',preview:'Free preview',place:'Scenery',gift:'Open gift',locked:'Locked'
  }
@@ -47,7 +47,27 @@ const moods=['calm','hungry','sad','angry','dance','tired','sleep','drained'];
 const actions=['pet','five','boop','menu','play','nap','place','sky','stats','album','motion'];
 // The demo compresses the wait between days. A separate free preview does
 // not advance the visitor's album or change the device's saved state.
-const state={deck:[9,10,5,7,6,8,1,2,0,3,4],look:9,oldLook:0,place:3,sky:0,scene:1,day:1,move:0,
+function blankMemory(){
+ return {care:[],tastes:[],visits:[0,0,0,0],latest:[0,0,0,0]};
+}
+function mostRecentMode(list,minCount,fallback){
+ let best=fallback,peak=minCount-1;
+ for(const id of list){
+  const n=list.filter(k=>k===id).length;
+  if(n>peak){best=id;peak=n}
+ }
+ return best;
+}
+function remember(s,kind){
+ s.care=[kind,...s.care].slice(0,8);
+ if(kind===3)s.tastes=[s.dishId,...s.tastes].slice(0,8);
+ const i=s.scene;
+ if(s.latest[i]<s.day){
+  s.visits[i]=s.day-s.latest[i]>7?1:min(7,s.visits[i]+1);
+  s.latest[i]=s.day;
+ }
+}
+const state={...blankMemory(),journal:false,confirming:false,deck:[11,12,13,9,10,5,7,6,8,1,2,0,3,4],look:11,oldLook:0,place:0,sky:0,scene:3,day:1,move:0,
  side:0,act:'',stamp:-10,mood:'calm',bond:0,manual:false,unlocked:1,visibleCount:0,
  tray:false,dishId:0,course:0,peekAt:-10,weakUntil:0,album:false,pending:true,meals:0,pets:0,games:0,fives:0,fed:-100,reduced:prefersQuiet.matches};
 let saved=null;
@@ -55,14 +75,21 @@ const seconds=()=>performance.now()/1000+1;
 function draw(time,s=state){
  const {tray,course,dishId,look,oldLook,deck,manual,place,pending,unlocked,visibleCount,album,sky,scene,day,move,side,act,stamp,mood,bond,meals,pets,games,fives,reduced}=s;
  const asleep=mood==='sleep',age=time-stamp,active=age>=0&&age<(act==='peek'?3:act==='stats'?4.5:act==='play'?3:act==='gift'?2.6:2.45);
- const w=words[lang],weather=sky||[2,3,1,3,3,2,3][(day-1)%7];
+ const w=words[lang],str=w,weather=sky||[2,3,1,3,3,2,3][(day-1)%7];
  const dayText=w.day+' '+day,scoreText=bond>999?'999+':String(bond);
- const stats=[w.meals+' '+meals,w.pets+' '+pets,w.games+' '+games,w.fives+' '+fives];
- const craving=scene*5+(day+meals)%5;
+ const summary=[w.meals+' '+meals,w.pets+' '+pets,w.games+' '+games,w.fives+' '+fives];
+ const {journal,confirming}=s;
+ const favorite=mostRecentMode(s.tastes,2,-1),trait=mostRecentMode(s.care,3,0);
+ const routine=s.visits.map((count,i)=>count>=3&&day-s.latest[i]<=7);
+ const familiar=routine[scene],lovesMeal=favorite===dishId;
+ const familiarText=w.periods[familiar?scene:routine.indexOf(true)]||w.waiting;
+ const favoriteText=w.dishes[favorite]||w.learning;
+ const greeting=familiar&&!pending&&mood==='calm'&&!active&&!tray&&!album&&!journal&&time%16<3.6;
+ const craving=favorite>=0?favorite:scene*5+(day+meals)%5;
  const skyNames=place===3?w.lunar:place===4?w.water:w.weather;
- const statusText=tray?w.menus[course]:album?(active&&act==='locked'?(pending?w.open:w.tomorrow):w.album+' '+visibleCount+'/'+deck.length):
+ const statusText=journal?(confirming?w.erase:w.memories):greeting?w.greet[trait]:tray?w.menus[course]:album?(active&&act==='locked'?(pending?w.open:w.tomorrow):w.album+' '+visibleCount+'/'+deck.length):
   active?(act==='feed'&&age<1.45?w.dishes[dishId]:act==='gift'?w.gift+' '+unlocked+'/'+deck.length:act==='place'?w.places[place]:act==='choose'||act==='close'?'Meimei':
-  act==='sky'?skyNames[sky]:act==='stats'?stats[min(3,floor(age*.89))]:
+  act==='sky'?skyNames[sky]:act==='erased'?w.erased:act==='feed'&&lovesMeal?w.yummy:
   act==='motion'?(reduced?w.quiet:w.lively):w.responses[act][move]):mood==='calm'?'Meimei':w.moods[mood];
  g.setTransform(6,0,0,6,0,0);g.imageSmoothingEnabled=false;
 @SCENE@
@@ -71,6 +98,9 @@ const busy=()=>state.act==='gift'&&seconds()-state.stamp<1;
 function action(act,x=80){
  const s=state,t=seconds(),sleeping=s.mood==='sleep';
  if(busy())return;
+ s.journal=['stats','confirm','cancel'].includes(act);
+ s.confirming=act==='confirm';
+ if(act==='erased')Object.assign(s,blankMemory());
  if(act==='gift'){
   if(!s.pending)return;
   s.pending=false;s.manual=false;s.visibleCount=s.unlocked;s.look=s.deck[s.unlocked-1]
@@ -93,7 +123,12 @@ function action(act,x=80){
  if(act==='nap'&&sleeping)act='wake';
  if((act==='pet'||act==='boop')&&sleeping)act='dream';
  if(act==='boop')s.bond++;
- if(act==='feed'){s.meals++;s.fed=t;s.bond+=3;s.mood='calm'}
+ if(act==='feed'){
+  s.meals++;s.fed=t;s.bond+=s.dishId===mostRecentMode(s.tastes,2,-1)?4:3;s.mood='calm';
+  remember(s,3);
+ }
+ if(act==='play'||act==='five')remember(s,2);
+ if(act==='dream'||act==='pet')remember(s,1);
  if(act==='play'){s.games++;s.bond+=2}
  if(act==='five'){s.fives++;s.bond++}
  if(act==='dream'||act==='pet'){s.pets++;s.bond++;s.side=x<80?-1:1}
@@ -108,6 +143,11 @@ function action(act,x=80){
 }
 function tap(x,y){
  if(busy())return;
+ if(state.journal){
+  const erase=y>=74&&y<102&&x>=86&&x<150;
+  action(erase?(state.confirming?'erased':'confirm'):(state.confirming?'cancel':'close'));
+  return;
+ }
  if(state.tray){
   if(y>=104&&x>=40&&x<123)action('cycle');
   else if(y>=73&&y<104){
@@ -117,8 +157,8 @@ function tap(x,y){
   return;
  }
  if(state.album){
-  const col=floor((x-4)/38),row=floor((y-9)/31),i=row*4+col;
-  if(col<0||col>=4||row<0||row>=3||i>=state.deck.length)action('close');
+  const col=floor(x/32),row=floor((y-9)/31),i=row*5+col;
+  if(col<0||col>=5||row<0||row>=3||i>=state.deck.length)action('close');
   else if(i<state.visibleCount)choose(i);
   else action('locked');
   return;
@@ -141,7 +181,7 @@ screenCanvas.onpointerdown=e=>{
  hold={...pos(e),drag:false};screenCanvas.setPointerCapture(e.pointerId);
 };
 screenCanvas.onpointermove=e=>{
- if(!e.isPrimary||!hold||busy()||state.album||state.tray)return;
+ if(!e.isPrimary||!hold||busy()||state.journal||state.album||state.tray)return;
  const {x,y}=pos(e);
  if(x<32||x>126||y<6||y>=74||abs(x-hold.x)<3&&!hold.drag)return;
  if(!hold.drag)action(state.mood==='sleep'?'dream':'pet',x);
@@ -218,7 +258,7 @@ function choose(i){
 function advance(){
  const s=state;
  const count=s.deck.length;
- s.day++;s.tray=false;s.manual=false;s.album=false;s.act='';s.stamp=-10;
+ s.day++;s.journal=false;s.fed=-100;s.tray=false;s.manual=false;s.album=false;s.act='';s.stamp=-10;
  s.place=[3,4,0,1,2,1,0,4,2,3][(s.day-1)%10];
  if(s.day<=count){
   s.oldLook=s.deck[s.day-2];s.look=s.deck[s.day-1];
@@ -240,17 +280,17 @@ function advance(){
 function free(){
  if(saved){Object.assign(state,saved);saved=null}
  else{
-  saved={...state};
+  saved=structuredClone(state);
   Object.assign(state,{visibleCount:state.deck.length,unlocked:state.deck.length,pending:false,manual:true});
  }
- state.album=false;state.tray=false;state.stamp=-10;state.act='';refresh();draw(seconds());
+ state.journal=false;state.album=false;state.tray=false;state.stamp=-10;state.act='';refresh();draw(seconds());
 }
 function refresh(){
  const l=locales[lang],w=words[lang],s=state;
  $('counter').textContent=saved?l.preview:w.day+' '+String(s.day).padStart(2,'0')+' · '+s.visibleCount+'/'+s.deck.length;
  $('next').textContent=l.next+' →';
  $('next').hidden=!!saved;
- $('sub').textContent=s.tray?(lang==='es'?'Elige un platillo o toca el nombre del menú para cambiar el horario. En vista libre puedes probarlos todos.':'Choose a dish or tap the menu name to change meals. Free preview lets you try them all.'):s.pending?l.sub:l.more;
+ $('sub').textContent=s.journal?(lang==='es'?'Meimei aprende con los últimos ocho cuidados y platos. Tras tres días en la misma franja reconoce tus visitas.':'Meimei learns from the last eight care actions and dishes. Visit at the same time of day on three days to build a routine.'):s.tray?(lang==='es'?'Elige un platillo o toca el nombre del menú para cambiar el horario. En vista libre puedes probarlos todos.':'Choose a dish or tap the menu name to change meals. Free preview lets you try them all.'):s.pending?l.sub:l.more;
  $('free').textContent=saved?l.back:l.all;
  $('place').selectedIndex=s.place;
  $('scene').selectedIndex=s.scene;
@@ -319,7 +359,7 @@ async function setup(){
  $('scene').onchange=e=>{state.scene=Number(e.target.value);if(state.tray)state.course=state.scene;draw(seconds())};
  $('mood').onchange=e=>{
   state.mood=moods[Number(e.target.value)];state.stamp=-10;state.fed=-100;state.peekAt=-10;
-  state.tray=false;state.album=false;state.weakUntil=0;refresh();draw(seconds());
+  state.journal=false;state.tray=false;state.album=false;state.weakUntil=0;refresh();draw(seconds());
  };
  $('how').onclick=()=>$('guide').showModal();$('close').onclick=()=>$('guide').close();
  setLanguage(lang);window.ready=true;

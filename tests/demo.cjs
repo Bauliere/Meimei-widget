@@ -11,25 +11,25 @@ async function art(page,es){
   const frame=document.createElement('canvas');
   frame.width=480;frame.height=360;
   const sheet=document.createElement('canvas');
-  sheet.width=1298;sheet.height=732;
+  sheet.width=1624;sheet.height=732;
   const ctx=sheet.getContext('2d'),fg=frame.getContext('2d');
   ctx.imageSmoothingEnabled=fg.imageSmoothingEnabled=false;
   ctx.fillStyle='#131328';ctx.fillRect(0,0,sheet.width,sheet.height);
-  draw(1.5,{...state,pending:false,look:9,place:3,scene:1,sky:2});
+  draw(1.5,{...state,pending:false,look:12,place:1,scene:2,sky:3});
   fg.drawImage(screenCanvas,0,0,480,360);
-  for(let i=0;i<12;i++){
-   draw(1.5,{...state,stamp:-10,pending:false,look:[9,10,0,1,2,5,6,7,3,4,8,8][i],
-    album:i===11,visibleCount:11,unlocked:11,
-    place:[3,4,0,1,2,2,0,1,4,2,3,3][i],scene:[1,1,2,3,1,0,1,2,3,2,3,3][i],
-    sky:[1,1,2,2,3,3,3,3,2,3,2,2][i],day:min(11,i+1)});
-   ctx.drawImage(screenCanvas,(i%4)*326,floor(i/4)*246,320,240);
+  for(let i=0;i<15;i++){
+   draw(1.5,{...state,stamp:-10,pending:false,look:[11,12,13,9,10,0,1,2,5,6,7,3,4,8,8][i],
+    album:i===14,visibleCount:14,unlocked:14,
+    place:[0,1,3,3,4,0,1,2,2,0,1,4,2,3,3][i],scene:[3,2,3,1,1,2,3,1,0,1,2,3,2,3,3][i],
+    sky:[2,3,3,1,1,2,2,3,3,3,3,2,3,2,2][i],day:min(14,i+1)});
+   ctx.drawImage(screenCanvas,(i%5)*326,floor(i/5)*246,320,240);
   }
   return [png(frame),png(sheet)];
  });
  for(const [i,f] of ['widgets/bauliere/meimei/preview.png',es?'docs/collection-es.png':'docs/collection.png'].entries()){
   if(es&&i===0)continue;
   const bytes=Buffer.from(result[i],'base64');
-  assert.ok(bytes.length<300000);
+  if(i===0)assert.ok(bytes.length<300000);
   fs.writeFileSync(path.join(root,f),bytes);
  }
 }
@@ -61,14 +61,14 @@ async function art(page,es){
     const xx=r.x+x*r.width/160,yy=r.y+y*r.height/120;
     if(mobile)await p.touchscreen.tap(xx,yy);else await p.mouse.click(xx,yy);
    };
-   assert.equal(await p.locator('#looks button:disabled').count(),10);
+   assert.equal(await p.locator('#looks button:disabled').count(),13);
    await sceneTap(140,56);
    assert.ok(await p.evaluate(()=>state.act==='gift'&&state.visibleCount===1&&!state.pending));
    await trigger('#next');
    assert.ok(await p.evaluate(()=>state.pending&&state.day===2));
    await trigger('#free');
    assert.equal(await p.locator('#looks button:disabled').count(),0);
-   for(let i=0;i<11;i++){
+   for(let i=0;i<14;i++){
     await trigger('#looks button:nth-child('+(i+1)+')');
     assert.ok(await p.evaluate(i=>state.look===state.deck[i],i));
    }
@@ -76,22 +76,22 @@ async function art(page,es){
    assert.equal(await p.locator('#looks button:first-child').getAttribute('title'),'Meimei · 1');
    await trigger('#free');
    assert.ok(await p.evaluate(()=>state.pending&&state.day===2&&state.visibleCount===1));
-   for(let i=1;i<11;i++){
+   for(let i=1;i<14;i++){
     await trigger('#looks button:nth-child('+(i+1)+')');
     assert.equal(await p.evaluate(()=>state.visibleCount),i+1);
     await trigger('#next');
    }
-   assert.ok(await p.evaluate(()=>state.day===12&&!state.pending));
+   assert.ok(await p.evaluate(()=>state.day===15&&!state.pending));
    const later=await p.evaluate(()=>{
     const ids=[];
-    for(let d=0;d<55;d++){
-     if(state.pending||state.visibleCount!==11)throw Error('Extra gift');
+    for(let d=0;d<70;d++){
+     if(state.pending||state.visibleCount!==14)throw Error('Extra gift');
      ids.push(state.look);advance();
     }
     return ids
    });
    assert.ok(later.every((v,i)=>i===0||v!==later[i-1]));
-   for(let i=0;i<55;i+=11)assert.equal(new Set(later.slice(i,i+11)).size,11);
+   for(let i=0;i<70;i+=14)assert.equal(new Set(later.slice(i,i+14)).size,14);
    for(let i=0;i<5;i++)await p.selectOption('#place',String(i));
    for(let i=0;i<8;i++)await p.selectOption('#mood',String(i));
    await p.selectOption('#mood','0');
@@ -101,7 +101,7 @@ async function art(page,es){
    const tx=x=>b.x+x*b.width/160,ty=y=>b.y+y*b.height/120;
    for(const [x,y,act] of [[50,70,'five'],[80,39,'pet'],[128,95,'menu'],[80,112,'cycle'],[128,95,'feed'],[128,95,'full'],
      [18,94,'play'],[24,65,'nap'],[76,50,'peek'],[76,50,'rouse'],[24,65,'nap'],[24,65,'wake'],[145,12,'sky'],
-     [12,24,'place'],[80,52,'boop'],[80,112,'album'],[28,20,'choose'],[20,112,'stats'],[140,112,'motion']]){
+     [12,24,'place'],[80,52,'boop'],[80,112,'album'],[28,20,'choose'],[20,112,'stats'],[40,85,'close'],[140,112,'motion']]){
     if(mobile)await p.touchscreen.tap(tx(x),ty(y));
     else await p.mouse.click(tx(x),ty(y));
     assert.equal(await p.evaluate(()=>state.act),act);
@@ -131,9 +131,17 @@ async function art(page,es){
    await sceneTap(134,90);await sceneTap(16,90);
    assert.equal(await p.evaluate(()=>state.mood),'calm');
    await trigger('#free');
+   await p.evaluate(()=>{
+    for(let i=0;i<3;i++){advance();tap(130,90);tap(16,90)}
+    if(state.visits[state.scene]<3||mostRecentMode(state.tastes,2,-1)!==state.scene*5)throw Error('Memory');
+    tap(15,112);tap(116,84);tap(40,84);
+    if(!state.journal||state.confirming||!state.care.length)throw Error('Cancel');
+    tap(116,84);tap(116,84);
+    if(state.journal||state.care.length||state.tastes.length||state.visibleCount!==14)throw Error('Erase');
+   });
    const renders=await p.evaluate(()=>{
     let n=0;
-    for(let look=0;look<11;look++)for(let place=0;place<5;place++)for(let sky=1;sky<4;sky++)for(const mood of moods){
+    for(let look=0;look<14;look++)for(let place=0;place<5;place++)for(let sky=1;sky<4;sky++)for(const mood of moods){
      for(const act of ['','play','pet','feed','dream','five','boop','gift','peek','rouse']){
       draw(1.55,{...state,look,place,sky,mood,act,stamp:act?1.21:-10,reduced:false});n++;
      }

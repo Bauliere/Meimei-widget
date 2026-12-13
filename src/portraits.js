@@ -1,12 +1,13 @@
 // Album miniatures share the layers used by the live pet.
 function portraits(art){
- return Array.from({length:11},(_,id)=>{
+ return Array.from({length:14},(_,id)=>{
   const c=document.createElement('canvas');c.width=46;c.height=37;
   const g=c.getContext('2d');g.imageSmoothingEnabled=false;
   g.scale(.5,.5);g.translate(-34,0);
   const place=(key,n,x,y,w,h)=>{const image=art[key][n];g.drawImage(image,x,y,w??image.width,h??image.height)};
   const v=id===2?1:id===8?2:0,d=id===4?6:0;
-  if(id===9){
+  if(id===11)place('ghostBack',0,30,0);
+  else if(id===9){
    place('helmetBack',0,30,0);place('earL',v,50,16,19,19);place('earR',v,88,16,19,19)
   }else{place('earL',v,44,13);place('earR',v,94,13)}
   place('face',v,42,16);
@@ -27,6 +28,9 @@ function portraits(art){
   place('mouth',id===3?5:0,71,57);
   if(id===9)place('helmetFront',0,30,0);
   if(id===10)place('captain',0,30,0);
+  if(id===11)place('ghostFront',0,30,0);
+  if(id===12){place('detective',0,30,0);place('lens',0,48,29)}
+  if(id===13)place('pajamas',0,30,0);
   return c
  })
 }

@@ -1,7 +1,7 @@
 widget "Meimei" {
   // Instagram @Bauliere_ · GitHub github.com/Bauliere/Meimei-widget
 @LICENSE@
-  meta { owl: 23; description: "@DESCRIPTION@"; version: "0.3.0"; category: "pets"; license: "MIT" }
+  meta { owl: 23; description: "@DESCRIPTION@"; version: "0.4.0"; category: "pets"; license: "MIT" }
   size: 4x3
   minSize: 3x2
   padding: 0
@@ -54,7 +54,13 @@ widget "Meimei" {
   let arrivals = shuffle([9,10],seed+4513)
   let fresh = shuffle([0,1,2,3,4,5,6,7,8,9,10],seed+2137)
   let freshPair = fresh[0] == 0 ? [fresh[1],0] : [fresh[0],fresh[1]]
-  let deck = returning ? flatten([firstNine,arrivals]) : flatten([freshPair,drop(fresh,2)])
+  let firstEleven = returning ? flatten([firstNine,arrivals]) : flatten([freshPair,drop(fresh,2)])
+  state priorEdition = false persist
+  let keepEleven = priorEdition || known == 9 || known == 11
+  let costumes = shuffle([11,12,13],seed+317)
+  let allLooks = shuffle(range(14),seed+9817)
+  let pair = allLooks[0] == 0 ? [allLooks[1],0] : [allLooks[0],allLooks[1]]
+  let deck = keepEleven ? flatten([firstEleven,costumes]) : flatten([pair,drop(allLooks,2)])
   let total = len(deck)
   state lastGift = 0 persist
   state revealed = 0 persist
@@ -78,6 +84,7 @@ widget "Meimei" {
     if known == 9 { originalAlbum = true }
     lastGift = newEdition ? dateKey : lastGift+due
     unlocked = min(total,unlocked+due)
+    if known == 9 || known == 11 { priorEdition = true }
     known = total
     album = false
     tray = false
@@ -110,7 +117,30 @@ widget "Meimei" {
   let autoSky = floor(hash(seed,dateKey,floor(hour/3))*10)
   let weather = sky == 0 ? (autoSky < 2 ? 1 : autoSky < 5 ? 2 : 3) : sky
   let mealtime = hour < 5 || hour >= 19 ? 3 : hour < 11 ? 0 : hour < 16 ? 1 : 2
-  let craving = mealtime*5+(day+meals)%5
+  // Memories are bounded and local. Passive clock ticks are never visits.
+  state tastes = [] persist
+  state care = [] persist
+  state visits = [0,0,0,0] persist
+  state latest = [0,0,0,0] persist
+  state note = 0
+  state journal = false
+  state confirming = false
+  when note > 0 {
+    care = take(flatten([[note],care]),8)
+    if note == 3 { tastes = take(flatten([[dishId],tastes]),8) }
+    if latest[mealtime] < dateKey {
+      visits = map(range(4),i => i == mealtime ? (dateKey-latest[i] > 7 ? 1 : min(7,visits[i]+1)) : visits[i])
+      latest = map(range(4),i => i == mealtime ? dateKey : latest[i])
+    }
+    note = 0
+  }
+  let bestMeal = sortBy(tastes,d => 0-len(filter(tastes,r => r == d)))[0]
+  let favorite = len(filter(tastes,d => d == bestMeal)) >= 2 ? bestMeal : -1
+  let mainCare = sortBy(care,d => 0-len(filter(care,r => r == d)))[0]
+  let trait = len(filter(care,d => d == mainCare)) >= 3 ? mainCare : 0
+  let routine = map(range(4),i => dateKey >= latest[i] && dateKey-latest[i] <= 7 && visits[i] >= 3)
+  let familiar = routine[mealtime]
+  let craving = favorite >= 0 ? favorite : mealtime*5+(day+meals)%5
   let hunger = max(0,now - (fed > 0 ? fed : now))
   let asleep = now < nap || (hour >= 23 || hour < 5) && now >= awake
   let music = m.playing == true
@@ -121,20 +151,24 @@ widget "Meimei" {
   let age = time >= stamp && now >= wall && now-wall < 6 ? time-stamp : 100
   let active = age < (act == "peek" ? 3 : act == "stats" ? 4.5 : act == "play" ? 3 : act == "gift" ? 2.6 : 2.45)
   let reduced = quiet || modes.saver == true
-  fps: album ? 4 : reduced ? (active ? 10 : 4) : active ? 24 : music && !asleep ? 18 : asleep ? 6 : 12
+  fps: album || journal ? 4 : reduced ? (active ? 10 : 4) : active ? 24 : music && !asleep ? 18 : asleep ? 6 : 12
   let unit = min(tileWidth/160,tileHeight/120)
   let ox = (tileWidth-160*unit)/2
   let oy = (tileHeight-120*unit)/2
 
   let dayText = str.day + " " + day
   let scoreText = bond > 999 ? "999+" : "" + bond
-  let stats = [str.meals+" "+meals, str.pets+" "+pets, str.games+" "+plays, str.fives+" "+fives]
+  let summary = [str.meals+" "+meals, str.pets+" "+pets, str.games+" "+plays, str.fives+" "+fives]
+  let familiarText = familiar ? str.periods[mealtime] : routine[0] ? str.periods[0] : routine[1] ? str.periods[1] : routine[2] ? str.periods[2] : routine[3] ? str.periods[3] : str.waiting
+  let favoriteText = favorite < 0 ? str.learning : str.dishes[favorite]
+  let lovesMeal = dishId == favorite
+  let greeting = familiar && !pending && mood == "calm" && !active && !tray && !album && !journal && time%16 < 3.6
   let albumText = "" + visibleCount + "/" + total
   let giftText = str.gift + " " + unlocked + "/" + total
   let skyText = place == 3 ? str.lunar[sky] : place == 4 ? str.water[sky] : str.weather[sky]
-  let eventText = act == "feed" ? (age < 1.45 ? str.dishes[dishId] : str.responses.feed[move]) : act == "gift" ? giftText : act == "place" ? str.places[place] : act == "close" || act == "choose" ? "Meimei" : act == "sky" ? skyText : act == "stats" ? stats[min(3,floor(age*0.89))] : act == "motion" ? (quiet ? str.quiet : str.lively) : str.responses[act][move]
+  let eventText = act == "feed" ? (age < 1.45 ? str.dishes[dishId] : lovesMeal ? str.yummy : str.responses.feed[move]) : act == "gift" ? giftText : act == "place" ? str.places[place] : act == "close" || act == "choose" ? "Meimei" : act == "sky" ? skyText : act == "erased" ? str.erased : act == "motion" ? (quiet ? str.quiet : str.lively) : str.responses[act][move]
   let lockedText = pending ? str.open : str.tomorrow
-  let statusText = tray ? str.menus[course] : album ? (active && act == "locked" ? lockedText : str.album+" "+albumText) : active ? eventText : mood == "calm" ? "Meimei" : str.moods[mood]
+  let statusText = journal ? (confirming ? str.erase : str.memories) : greeting ? str.greet[trait] : tray ? str.menus[course] : album ? (active && act == "locked" ? lockedText : str.album+" "+albumText) : active ? eventText : mood == "calm" ? "Meimei" : str.moods[mood]
 
   Canvas {
     fill: true
@@ -147,7 +181,22 @@ widget "Meimei" {
         wall = now
         move = (move+1)%3
         haptic("light")
-        if tray {
+        if journal {
+          if ty >= 74 && ty < 102 && tx >= 86 && tx < 150 {
+            if confirming {
+              tastes = []
+              care = []
+              visits = [0,0,0,0]
+              latest = [0,0,0,0]
+              journal = false
+              confirming = false
+              act = "erased"
+            } else { confirming = true }
+          } else {
+            if confirming { confirming = false }
+            else { journal = false; act = "close" }
+          }
+        } else if tray {
           if ty >= 104 && tx >= 40 && tx < 123 {
             course = (course+1)%4
           } else {
@@ -157,29 +206,30 @@ widget "Meimei" {
               act = "feed"
               meals = meals+1
               fed = now
-              bond = bond+3
+              bond = bond+(dishId == favorite ? 4 : 3)
+              note = 3
               nap = 0
               weakUntil = 0
               awake = now+180
             } else { act = "close" }
           }
         } else if album {
-          let col = floor((tx-4)/38)
+          let col = floor(tx/32)
           let row = floor((ty-9)/31)
-          let cell = row*4+col
-          if row >= 0 && row < 3 && col >= 0 && col < 4 && cell < visibleCount {
+          let cell = row*5+col
+          if row >= 0 && row < 3 && col >= 0 && col < 5 && cell < visibleCount {
             picked = cell
             pickedOn = dateKey
             album = false
             act = "choose"
-          } else if row >= 0 && row < 3 && col >= 0 && col < 4 && cell < total {
+          } else if row >= 0 && row < 3 && col >= 0 && col < 5 && cell < total {
             act = "locked"
           } else {
             album = false
             act = "close"
           }
         } else if ty >= 104 {
-          if tx < 40 { act = "stats" }
+          if tx < 40 { journal = true; confirming = false; act = "stats" }
           else if tx < 123 { album = true; act = "album" }
           else { quiet = !quiet; act = "motion" }
         } else if pending && tx >= 122 && ty >= 38 && ty < 75 {
@@ -197,6 +247,7 @@ widget "Meimei" {
         } else if tx < 36 && ty >= 79 {
           act = "play"
           plays = plays+1
+          note = 2
           bond = bond+2
           nap = 0
           awake = now+180
@@ -220,6 +271,7 @@ widget "Meimei" {
         } else if tx >= 32 && tx < 73 && ty >= 56 {
           act = "five"
           fives = fives+1
+          note = 2
           bond = bond+1
           nap = 0
           awake = now+180
@@ -237,17 +289,19 @@ widget "Meimei" {
           side = tx < 80 ? -1 : 1
           act = asleep ? "dream" : "pet"
           pets = pets+1
+          note = 1
           bond = bond+1
         }
       }
     }
     drag: horizontal
     onDrag: {
-      if !album && !tray && !(act == "gift" && age < 1.0) && x >= ox+32*unit && x <= ox+126*unit && y > oy+6*unit && y < oy+74*unit {
+      if !journal && !album && !tray && !(act == "gift" && age < 1.0) && x >= ox+32*unit && x <= ox+126*unit && y > oy+6*unit && y < oy+74*unit {
         if !held {
           held = true
           move = (move+1)%3
           pets = pets+1
+          note = 1
           bond = bond+1
           haptic("light")
         }

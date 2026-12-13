@@ -37,10 +37,20 @@ function png(data,w,h,scale){
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
  try{
   const page=await browser.newPage();
-  for(const name of ['landscape.cjs','leopard.js','trinkets.js','portraits.js','kitchen.js','moon.js','ocean.js','headgear.js'])
+  for(const name of ['landscape.cjs','leopard.js','trinkets.js','portraits.js','kitchen.js','moon.js','ocean.js','headgear.js','costumes.js'])
    await page.addScriptTag({path:path.join(__dirname,name)});
   const images=await page.evaluate(()=>{
-   const res={},art={...leopardArt(),...trinketArt(),...kitchenArt(),...headgearArt()};
+   const res={},art={...leopardArt(),...trinketArt(),...kitchenArt(),...headgearArt(),...costumeArt()};
+   // A cool, translucent coat at night. Keep eyes and mouth opaque.
+   for(const [name,count] of Object.entries({torso:1,face:1,arm:4,tail:3,paw:1,ghostBack:1,ghostFront:1})){
+    for(const source of art[name].slice(0,count)){
+     const c=source.cloneNode(),ctx=c.getContext('2d');
+     ctx.globalAlpha=.72;ctx.drawImage(source,0,0);
+     ctx.globalCompositeOperation='source-atop';ctx.globalAlpha=.16;
+     ctx.fillStyle='#73f6ef';ctx.fillRect(0,0,c.width,c.height);
+     art[name].push(c);
+    }
+   }
    for(const draw of [moonScene,oceanScene]){
     for(let phase=0;phase<4;phase++)art.alps.push(draw(phase));
    }

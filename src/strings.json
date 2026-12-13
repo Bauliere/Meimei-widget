@@ -129,7 +129,37 @@
       "Dumplings",
       "Pollo asado",
       "Nigiri"
-    ]
+    ],
+    "chars": [
+      "Conociéndote",
+      "Mimoso",
+      "Juguetón",
+      "Buen diente"
+    ],
+    "periods": [
+      "Mañanas",
+      "Mediodía",
+      "Tardes",
+      "Noches"
+    ],
+    "greet": [
+      "¡Aquí estás!",
+      "¿Un mimo?",
+      "¿Jugamos?",
+      "¿Comemos?"
+    ],
+    "waiting": "Sin rutina",
+    "learning": "Probando…",
+    "yummy": "¡Mi favorito!",
+    "erase": "¿Olvidar?",
+    "erased": "Ya olvidé",
+    "confirm": "Borrar",
+    "cancel": "Volver",
+    "memories": "Recuerdos",
+    "forget": "Olvidar",
+    "keep": "Cerrar",
+    "detail": "Gustos y horarios",
+    "safe": "Conservas tu álbum"
   },
   "en": {
     "day": "Day",
@@ -261,6 +291,36 @@
       "Dumplings",
       "Roast chicken",
       "Nigiri"
-    ]
+    ],
+    "chars": [
+      "Getting close",
+      "Cuddly",
+      "Playful",
+      "Foodie"
+    ],
+    "periods": [
+      "Mornings",
+      "Midday",
+      "Afternoons",
+      "Nights"
+    ],
+    "greet": [
+      "You’re here!",
+      "Cuddles?",
+      "Play time?",
+      "A snack?"
+    ],
+    "waiting": "No routine",
+    "learning": "Tasting…",
+    "yummy": "My favorite!",
+    "erase": "Forget?",
+    "erased": "Forgotten",
+    "confirm": "Erase",
+    "cancel": "Back",
+    "memories": "Memories",
+    "forget": "Forget",
+    "keep": "Close",
+    "detail": "Tastes and visits",
+    "safe": "Album stays yours"
   }
 }
