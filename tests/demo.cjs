@@ -11,16 +11,18 @@ async function art(page,es){
   const frame=document.createElement('canvas');
   frame.width=480;frame.height=360;
   const sheet=document.createElement('canvas');
-  sheet.width=972;sheet.height=732;
+  sheet.width=1298;sheet.height=732;
   const ctx=sheet.getContext('2d'),fg=frame.getContext('2d');
   ctx.imageSmoothingEnabled=fg.imageSmoothingEnabled=false;
   ctx.fillStyle='#131328';ctx.fillRect(0,0,sheet.width,sheet.height);
-  draw(1.5,{...state,sky:2});
+  draw(1.5,{...state,pending:false,look:9,place:3,scene:1,sky:2});
   fg.drawImage(screenCanvas,0,0,480,360);
-  for(let i=0;i<9;i++){
-   draw(1.5,{...state,stamp:-10,pending:false,look:[0,1,2,5,6,7,3,4,8][i],
-    place:[0,1,2,2,0,1,1,2,0][i],scene:[2,3,1,0,1,2,1,2,3][i],sky:[2,2,3,3,3,3,1,3,2][i],day:i+1});
-   ctx.drawImage(screenCanvas,(i%3)*326,floor(i/3)*246,320,240);
+  for(let i=0;i<12;i++){
+   draw(1.5,{...state,stamp:-10,pending:false,look:[9,10,0,1,2,5,6,7,3,4,8,8][i],
+    album:i===11,visibleCount:11,unlocked:11,
+    place:[3,4,0,1,2,2,0,1,4,2,3,3][i],scene:[1,1,2,3,1,0,1,2,3,2,3,3][i],
+    sky:[1,1,2,2,3,3,3,3,2,3,2,2][i],day:min(11,i+1)});
+   ctx.drawImage(screenCanvas,(i%4)*326,floor(i/4)*246,320,240);
   }
   return [png(frame),png(sheet)];
  });
@@ -59,14 +61,14 @@ async function art(page,es){
     const xx=r.x+x*r.width/160,yy=r.y+y*r.height/120;
     if(mobile)await p.touchscreen.tap(xx,yy);else await p.mouse.click(xx,yy);
    };
-   assert.equal(await p.locator('#looks button:disabled').count(),8);
+   assert.equal(await p.locator('#looks button:disabled').count(),10);
    await sceneTap(140,56);
    assert.ok(await p.evaluate(()=>state.act==='gift'&&state.visibleCount===1&&!state.pending));
    await trigger('#next');
    assert.ok(await p.evaluate(()=>state.pending&&state.day===2));
    await trigger('#free');
    assert.equal(await p.locator('#looks button:disabled').count(),0);
-   for(let i=0;i<9;i++){
+   for(let i=0;i<11;i++){
     await trigger('#looks button:nth-child('+(i+1)+')');
     assert.ok(await p.evaluate(i=>state.look===state.deck[i],i));
    }
@@ -74,31 +76,31 @@ async function art(page,es){
    assert.equal(await p.locator('#looks button:first-child').getAttribute('title'),'Meimei · 1');
    await trigger('#free');
    assert.ok(await p.evaluate(()=>state.pending&&state.day===2&&state.visibleCount===1));
-   for(let i=1;i<9;i++){
+   for(let i=1;i<11;i++){
     await trigger('#looks button:nth-child('+(i+1)+')');
     assert.equal(await p.evaluate(()=>state.visibleCount),i+1);
     await trigger('#next');
    }
-   assert.ok(await p.evaluate(()=>state.day===10&&!state.pending));
+   assert.ok(await p.evaluate(()=>state.day===12&&!state.pending));
    const later=await p.evaluate(()=>{
     const ids=[];
-    for(let d=0;d<45;d++){
-     if(state.pending||state.visibleCount!==9)throw Error('Extra gift');
+    for(let d=0;d<55;d++){
+     if(state.pending||state.visibleCount!==11)throw Error('Extra gift');
      ids.push(state.look);advance();
     }
     return ids
    });
    assert.ok(later.every((v,i)=>i===0||v!==later[i-1]));
-   for(let i=0;i<45;i+=9)assert.equal(new Set(later.slice(i,i+9)).size,9);
-   for(let i=0;i<3;i++)await p.selectOption('#place',String(i));
-   for(let i=0;i<7;i++)await p.selectOption('#mood',String(i));
+   for(let i=0;i<55;i+=11)assert.equal(new Set(later.slice(i,i+11)).size,11);
+   for(let i=0;i<5;i++)await p.selectOption('#place',String(i));
+   for(let i=0;i<8;i++)await p.selectOption('#mood',String(i));
    await p.selectOption('#mood','0');
    for(let i=0;i<4;i++)await p.selectOption('#scene',String(i));
    await p.locator('#game').scrollIntoViewIfNeeded();
    const b=await p.locator('#game').boundingBox();
    const tx=x=>b.x+x*b.width/160,ty=y=>b.y+y*b.height/120;
-   for(const [x,y,act] of [[50,70,'five'],[80,39,'pet'],[128,95,'feed'],[128,95,'full'],
-     [18,94,'play'],[24,65,'nap'],[76,50,'dream'],[24,65,'wake'],[145,12,'sky'],
+   for(const [x,y,act] of [[50,70,'five'],[80,39,'pet'],[128,95,'menu'],[80,112,'cycle'],[128,95,'feed'],[128,95,'full'],
+     [18,94,'play'],[24,65,'nap'],[76,50,'peek'],[76,50,'rouse'],[24,65,'nap'],[24,65,'wake'],[145,12,'sky'],
      [12,24,'place'],[80,52,'boop'],[80,112,'album'],[28,20,'choose'],[20,112,'stats'],[140,112,'motion']]){
     if(mobile)await p.touchscreen.tap(tx(x),ty(y));
     else await p.mouse.click(tx(x),ty(y));
@@ -107,14 +109,32 @@ async function art(page,es){
    if(!mobile){
     await p.mouse.move(tx(55),ty(39));await p.mouse.down();
     await p.mouse.move(tx(98),ty(39),{steps:6});await p.mouse.up();
-    assert.equal(await p.evaluate(()=>state.pets),3);
+    assert.equal(await p.evaluate(()=>state.pets),2);
    }
    await trigger('#how');await trigger('#tips button:nth-child(2)');
    assert.equal(await p.evaluate(()=>state.act),'five');
+   await trigger('#free');
+   for(let i=0;i<4;i++){
+    await p.selectOption('#scene',String(i));
+    for(let j=0;j<5;j++){
+     await sceneTap(135,90);
+     assert.ok(await p.evaluate(i=>state.tray&&state.course===i,i));
+     await sceneTap(16+j*32,90);
+     assert.equal(await p.evaluate(()=>state.dishId),5*i+j);
+    }
+   }
+   await p.selectOption('#mood','6');
+   await sceneTap(65,40);
+   assert.equal(await p.evaluate(()=>state.act),'peek');
+   await sceneTap(65,40);
+   assert.equal(await p.evaluate(()=>state.mood),'drained');
+   await sceneTap(134,90);await sceneTap(16,90);
+   assert.equal(await p.evaluate(()=>state.mood),'calm');
+   await trigger('#free');
    const renders=await p.evaluate(()=>{
     let n=0;
-    for(let look=0;look<9;look++)for(let place=0;place<3;place++)for(let sky=1;sky<4;sky++)for(const mood of moods){
-     for(const act of ['','play','pet','feed','dream','five','boop','gift']){
+    for(let look=0;look<11;look++)for(let place=0;place<5;place++)for(let sky=1;sky<4;sky++)for(const mood of moods){
+     for(const act of ['','play','pet','feed','dream','five','boop','gift','peek','rouse']){
       draw(1.55,{...state,look,place,sky,mood,act,stamp:act?1.21:-10,reduced:false});n++;
      }
     }

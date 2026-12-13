@@ -4,6 +4,9 @@ let a = active ? age : 0
 let opening = active && act == "gift"
 let surprise = opening && a >= 0.72 && a < 1.85
 let costume = ((pending && !manual) || opening && a < 0.72) ? oldLook : look
+let peek = asleep && active && act == "peek"
+let squint = peek && (reduced || a>0.1 && a<2.65)
+let exhausted = mood == "drained"
 let sneeze = active && act == "boop"
 let sniff = sneeze ? max(0,1-abs(a-0.39)*3.5) : 0
 let achoo = sneeze ? max(0,1-abs(a-0.58)*7.5) : 0
@@ -17,6 +20,10 @@ let grumpy = mood == "angry" && !reacting
 let sad = mood == "sad" && !reacting
 let hungry = mood == "hungry" && !reacting
 let dance = mood == "dance" && !reacting
+let lunar = costume == 9
+let captainLook = costume == 10
+let weary = exhausted && !reacting
+let yawning = weary && (active && act == "rouse" && a<1.75 || t%6.4>5.38)
 let goofy = costume == 4
 let alien = costume == 2
 let extraEyes = costume == 8
@@ -31,7 +38,7 @@ let spring = high ? max(0,1-abs(a-0.32)*3.2) : 0
 let joy = purring ? sin(a*(5+move*1.6))*max(0,1-a/2.45) : 0
 let lift = pulse*round(surprise ? 5*max(0,1-abs(a-0.98)*4) : high ? spring*5 : playing ? (a>0.28 && a<1.98 ? 6*abs(sin((a-0.28)*5.55)) : 0) : dance ? 3*abs(sin(t*4.4)) : active && act == "wake" ? 4*max(0,1-abs(a-0.4)*2) : 0)
 // Leave headroom for the cap and the antennae when Meimei jumps.
-let hop = costume == 1 || alien || costume >= 5 && costume <= 7 ? min(2,lift) : lift
+let hop = lunar || captainLook || costume == 1 || alien || costume >= 5 && costume <= 7 ? min(2,lift) : lift
 let nibble = feeding && a > 0.64 && a < 1.86
 let full = active && act == "full"
 let cheeks = (purring && !snooze) || (feeding && a>1.55) || full
@@ -39,9 +46,10 @@ let glance = playing ? round(-4*cos(a*3.14)) : feeding && a<0.8 ? 3 : dance ? ro
 let hx = pulse*glance
 let breath = round(sin(t*(snooze ? 1.7 : 2.4)))
 let nod = pulse*round(5*achoo-3*sniff)
-let vertical = nod + (snooze ? 5 : sad ? 3 : grumpy ? 1 : 0) + pulse*(breath + crouch + (nibble ? round(2*sin(16*a)) : 0) - round(joy*2)) - hop
-let hy = max(costume == 1 || costume == 5 || costume == 6 ? 0 : alien || costume == 7 ? -2 : -10,vertical)
-let tilt = (goofy ? -4 : 0) + pulse*(sneeze ? round(-3*sniff+7*achoo) : purring ? side*(5+round(joy*3)) : dance ? round(5*sin(4.4*t)) : snooze ? 6 : feeding ? round(4*sin(5*a)) : full ? round(6*sin(a*12)) : high ? move*3-4 : active && act == "wake" ? round(6*sin(a*10)*max(0,1-a)) : 0)
+let vertical = nod + (peek ? 2 : snooze ? 5 : weary ? 4 : sad ? 3 : grumpy ? 1 : 0) + pulse*(breath + crouch + (nibble ? round(2*sin(16*a)) : 0) - round(joy*2)) - hop
+let hy = max(lunar || captainLook || costume == 1 || costume == 5 || costume == 6 ? 0 : alien || costume == 7 ? -2 : -10,vertical)
+let tiltRaw = (goofy ? -4 : 0) + pulse*(sneeze ? round(-3*sniff+7*achoo) : purring ? side*(5+round(joy*3)) : dance ? round(5*sin(4.4*t)) : peek ? -3*side : snooze ? 6 : weary ? 4 : feeding ? round(4*sin(5*a)) : full ? round(6*sin(a*12)) : high ? move*3-4 : active && act == "wake" ? round(6*sin(a*10)*max(0,1-a)) : 0)
+let tilt = lunar || captainLook ? max(-7,min(7,tiltRaw)) : tiltRaw
 let batting = playing && a>0.35 && a<2
 let wave = high ? round(4*sin(a*(7+move*1.6))*max(0,1-a/2.2)) : batting ? round(5*sin(6*a)) : 0
 let px = 32+pulse*(wave+(playing ? -4 : 0))
@@ -50,20 +58,20 @@ let big = high ? pulse*round(5*spring) : 0
 let reach = snooze ? 3 : high && spring>0.35 ? 1 : px<27 ? 2 : 0
 let tailPose = floor(t*(playing ? 5 : dance ? 3 : snooze ? 0.6 : 1.6))%4
 let twitch = pulse*(t%5.4<0.42 ? round(12*sin(t%5.4*16)) : 0)
-let leftEar = grumpy ? -25 : sad ? -18 : snooze ? -9 : purring ? -11 : twitch
-let rightEar = sad || grumpy ? 22 : purring ? 12 : snooze ? 16 : t%9.1<0.38 ? -10 : 0
+let leftEar = peek ? -23 : grumpy ? -25 : sad ? -18 : snooze ? -9 : purring ? -11 : twitch
+let rightEar = peek ? 23 : sad || grumpy ? 22 : purring ? 12 : snooze ? 16 : t%9.1<0.38 ? -10 : 0
 let drop = playing ? min(1,a/2.7) : 0
 let ballX = playing ? round(10+(26+5*move)*abs(sin(drop*6.28))*(1-drop)) : 10
 let ballY = playing ? round(83-(24+move*4)*abs(sin(drop*(2+move)*pi))*(1-drop)) : 83
 let nose = feeding && a < 0.7
 let lick = (feeding && a>1.86 && a<2.23) || (costume==3 && !snooze && !grumpy && !sad && !nibble && t%6<5.3)
-let eyes = snooze ? 2 : surprise ? 7 : sneeze && a>0.36 && a<0.9 ? 6 : purring || (feeding && a>0.78) || full ? 1 : blink ? 6 : sad ? 3 : grumpy || mood == "tired" && !reacting ? 8 : hungry || playing ? 4 : high && a<1 ? 7 : nose ? 5 : stillEye
-let lips = sneeze && a>0.22 && a<0.81 ? 2 : surprise ? 1 : nibble ? (floor(a*9)%2==0 ? 2 : 1) : lick ? 5 : grumpy ? 4 : sad ? 3 : high || purring || dance || full ? 1 : hungry && t%4>3.1 ? 2 : 0
+let eyes = weary ? (yawning || blink ? 2 : 8) : snooze ? 2 : surprise ? 7 : sneeze && a>0.36 && a<0.9 ? 6 : purring || (feeding && a>0.78) || full ? 1 : blink ? 6 : sad ? 3 : grumpy || mood == "tired" && !reacting ? 8 : hungry || playing ? 4 : high && a<1 ? 7 : nose ? 5 : stillEye
+let lips = peek ? 4 : yawning ? 2 : weary ? 3 : sneeze && a>0.22 && a<0.81 ? 2 : surprise ? 1 : nibble ? (floor(a*9)%2==0 ? 2 : 1) : lick ? 5 : grumpy ? 4 : sad ? 3 : high || purring || dance || full ? 1 : hungry && t%4>3.1 ? 2 : 0
 let eyeGap = goofy ? 4 : 0
 let skyColor = scene == 3 ? #b5c6ff : #fff3db
 
 blit(alps,place*4+scene,0,0)
-if (weather == 1) {
+if (place < 3 && weather == 1) {
   ink(0,0,160,103,alpha(#182555,0.25))
 }
 if (place == 0) {
@@ -78,7 +86,7 @@ if (place == 0) {
     ink(fx,floor(fy),2,1,#ffbbd0)
     ink(fx+round(sin(fy*0.4)),floor(fy)+1,1,1,#ffeff3)
   }
-} else {
+} else if (place == 2) {
   if (scene == 3 || scene == 2) {
     let glow = 0.45+0.4*sin(t*2)
     for k in range(12) {
@@ -92,12 +100,67 @@ if (place == 0) {
     ink(seaX,seaY,4+round(2*sin(t+k)),1,alpha(#fff5d2,0.42+0.4*sin(t*2.5+k)))
   }
 }
-if (scene == 3) {
+if (place == 3) {
+  let beacon = max(0,sin(t*2.3))
+  ink(17,38,3,2,alpha(#fff799,beacon))
+  if (weather == 1) {
+    for k in range(reduced ? 1 : 3) {
+      let rock = (t*(3+k)+k*59+24)%190
+      let rx = floor(rock)-14
+      let ry = 6+floor(rock*0.16)+k*9
+      let r = 2+k
+      ink(rx-r+1,ry-r,2*r-1,2*r+1,#171526)
+      ink(rx-r,ry-r+1,2*r+1,2*r-1,#171526)
+      ink(rx-r+1,ry-r+1,2*r-1,2*r-1,#806c85)
+      ink(rx-r+1,ry-r+1,r,1,#ffdfbf)
+      ink(rx,ry,r,2,#463754)
+      ink(rx+1,ry-r,1,1,#b59994)
+    }
+  }
+  if (weather == 2) {
+    for k in range(reduced ? 1 : 4) {
+      let fall = (k*0.27+t*0.23)%1
+      let mx = 160-floor(fall*195)
+      let my = floor(fall*52)+k*5
+      for j in range(6) {
+        ink(mx+j*2,my-floor(j*0.6),2,1,alpha(#94ddff,0.94-j*0.15))
+      }
+      ink(mx-1,my,3,1,#fffede)
+      ink(mx,my-1,1,3,#fffede)
+    }
+  }
+}
+if (place == 4) {
+  for k in range(reduced ? 2 : weather == 1 ? 15 : 4) {
+    let stream = k%3
+    let h = (k*33+t*(6+k%4))%90
+    let bx = round((stream == 0 ? 29 : stream == 1 ? 142 : 7)+sin(h*0.24+k)*3)
+    let by = floor((stream == 0 ? 42 : 93)-h)
+    let r = k%3 == 1 ? 2 : 1
+    if (by>0) {
+      ink(bx-r,by-r,2*r,2*r,alpha(#8deefa,0.32))
+      ink(bx-r,by-r,2,1,#d0ffff)
+      ink(bx+r,by,1,r,#89e6f7)
+    }
+  }
+  if (weather == 2) {
+    for k in range(reduced ? 2 : 7) {
+      let fishX = floor((t*10+192-k*10)%195)-15
+      let fishY = round(22+9*sin(t*0.7-k*0.35)+k%3*6)
+      let fin = round(sin(t*6+k))
+      ink(fishX-3,fishY-1,7,3,#195272)
+      ink(fishX-5,fishY-1+fin,2,3,#ffc077)
+      ink(fishX-2,fishY-2,5,3,k%2 == 0 ? #ff935e : #84f4d9)
+      ink(fishX+1,fishY-1,1,1,#25223f)
+    }
+  }
+}
+if (scene == 3 && place != 4) {
   for k in range(7) {
     ink((k*37+6)%158,6+k*5%31,1,1,alpha(#fffde6,abs(sin(t*1.9+k))))
   }
 }
-if (weather == 1 || weather == 2) {
+if (place < 3 && (weather == 1 || weather == 2)) {
   for k in range(reduced ? 12 : 42) {
     let sy = (k*47 + t*(weather == 1 ? 100+(k%4)*12 : 9+(k%6)*1.4))%107
     let sx = (k*63 + 8 + (weather == 1 ? -sy*0.16 : sin(k*3+t*1.7)*5) +160)%160
@@ -114,11 +177,17 @@ blit(shade,0,38,96,83,8)
 blit(tail,v*3+(tailPose==3 ? 1 : tailPose),99,65-hop)
 blit(torso,v,46,56-hop,68,46+round(hop*0.42))
 rotate(tilt,80+hx,48+hy) {
-  rotate(leftEar,57+hx,30+hy) {
-    blit(earL,v,44+hx,13+hy)
-  }
-  rotate(rightEar,102+hx,30+hy) {
-    blit(earR,v,94+hx,13+hy)
+  if (lunar) {
+    blit(helmetBack,0,30+hx,hy)
+    blit(earL,v,50+hx,16+hy,19,19)
+    blit(earR,v,88+hx,16+hy,19,19)
+  } else {
+    rotate(leftEar,57+hx,30+hy) {
+      blit(earL,v,44+hx,13+hy)
+    }
+    rotate(rightEar,102+hx,30+hy) {
+      blit(earR,v,94+hx,13+hy)
+    }
   }
   blit(face,v,42+hx,16+hy)
   if (alien) {
@@ -147,15 +216,23 @@ rotate(tilt,80+hx,48+hy) {
     blit(ribbon,0,30+hx,hy)
   }
   let wink = high && a>=1 && a<1.5
+  let leftEye = squint && side<0 ? 8 : eyes
+  let rightEye = squint && side>=0 ? 8 : wink ? 1 : eyes
   if (extraEyes) {
     let lowEyes = snooze || purring || blink || (sneeze && a < 1) ? eyes : t%6.5<0.27 ? 6 : eyes
-    blit(eye,eyes,54+hx,30+hy,18,14)
-    blit(eye,wink ? 1 : eyes,88+hx,30+hy,18,14)
+    blit(eye,leftEye,54+hx,30+hy,18,14)
+    blit(eye,rightEye,88+hx,30+hy,18,14)
     blit(eye,lowEyes,55+hx,44+hy,15,10)
     blit(eye,wink ? 1 : lowEyes,89+hx,44+hy,15,10)
   } else {
-    blit(eye,eyes,54+hx,31+hy+eyeGap)
-    blit(eye,wink ? 1 : eyes,88+hx,31+hy-eyeGap)
+    blit(eye,leftEye,54+hx,31+hy+eyeGap)
+    blit(eye,rightEye,88+hx,31+hy-eyeGap)
+  }
+  if (squint) {
+    for k in range(10) {
+      let sx = side<0 ? 56+k : 102-k
+      ink(sx+hx,34+hy+floor(k*0.48)+(side<0 ? eyeGap : -eyeGap),2,2,#24172d)
+    }
   }
   if (grumpy || sad) {
     for k in range(11) {
@@ -169,6 +246,13 @@ rotate(tilt,80+hx,48+hy) {
     ink(96+hx,50+hy,9,3,alpha(#ff8290,0.69))
   }
   blit(mouth,lips,71+hx,57+hy)
+  if (lunar) {
+    blit(helmetFront,0,30+hx,hy)
+    ink(120+hx,10+hy,3,2,alpha(#fffaaa,max(0,sin(t*3.4))))
+  }
+  if (captainLook) {
+    blit(captain,0,30+hx,hy)
+  }
   if (sad && t%4 < 2.1) {
     let tear = floor((t%4)*5)
     ink(101+hx,46+hy+tear-eyeGap,2,3,#85c9f4)
@@ -196,10 +280,10 @@ rotate(playing ? round(720*drop) : 0,ballX+10,ballY+10) {
 }
 if (nose) {
   let u = a/0.70
-  let tx = round(124-53*u)
+  let tx = round(124-54*u)
   let ty = round(80-23*u-(9+move*3)*sin(pi*u))
   rotate(round(-28*sin(u*pi)),tx+10,ty+6) {
-    blit(fish,0,tx,ty)
+    blit(food,dishId,tx,ty-3,20,17)
   }
 }
 if (nibble) {
@@ -240,13 +324,20 @@ if (dance) {
     ink(mx,my,3,2,#ffcba6)
   }
 }
-if (snooze) {
+if (weary) {
+  ink(127,22,18,10,#241f3c)
+  ink(145,25,2,4,#241f3c)
+  ink(128,23,16,8,#ffede4)
+  ink(129,24,14,6,#413855)
+  ink(130,25,3,4,alpha(#ff6a73,0.75+0.25*sin(t*3)))
+}
+if (snooze && !peek) {
   for k in range(3) {
     let z = (t*0.45+k/3)%1
     label("z",116+round(z*10),32-round(z*24),7+3*z,#fff9df)
   }
 }
-if (grumpy) {
+if (grumpy || squint) {
   for k in range(2) {
     let xSign = 113+7*k
     let ySign = 21+round(sin(t*6))
@@ -262,9 +353,9 @@ if ((hungry || grumpy || sad) && t%5<3.8 && !pending) {
   ink(122,49+wob,27,16,#fff3db)
   ink(124,66+wob,4,3,#30233e)
   ink(120,69+wob,2,2,#30233e)
-  blit(fish,0,125,51+wob)
+  blit(food,craving,126,50+wob,18,15)
 }
-if (weather==1) {
+if (place < 3 && weather==1) {
   for k in range(6) {
     let u = (t*2+k*0.3)%1
     let sx = (k*37+floor(t*2+k*0.3)*13)%160
@@ -272,7 +363,7 @@ if (weather==1) {
     ink(sx-1,94+k%4-round(2*sin(u*pi)),1,1,alpha(#d9edff,1-u))
   }
 }
-if (weather==2) {
+if (place < 3 && weather==2) {
   for k in range(reduced ? 3 : 10) {
     let xSnow = round((k*67+6*sin(t+k)+166)%160)
     let ySnow = floor((t*(16+k%3)+k*43)%110)
@@ -338,24 +429,35 @@ if (sneeze && a > 0.50 && a < 1.24) {
     ink(81+dx,dy-1,1,3,alpha(#d8fcff,1-puff))
   }
 }
+if (tray) {
+  ink(0,72,160,32,#23203b)
+  ink(0,72,160,1,#ecbf96)
+  for k in range(5) {
+    let mx = k*32
+    ink(mx+2,75,28,27,#544666)
+    ink(mx+3,76,26,25,#3c324f)
+    ink(mx+6,96,20,2,#272038)
+    blit(food,course*5+k,mx+4,78)
+  }
+}
 if (album) {
   ink(0,0,160,104,#201f3c)
   ink(9,4,142,1,#615370)
-  for k in range(9) {
-    let cx = 8+k%3*48
-    let cy = 9+floor(k/3)*31
+  for k in range(11) {
+    let cx = 4+k%4*38
+    let cy = 9+floor(k/4)*31
     let available = k < visibleCount
     let selected = available && deck[k] == costume
-    ink(cx+2,cy,44,29,selected ? #ffcb78 : #544b70)
-    ink(cx+3,cy+1,42,27,available ? (selected ? #744761 : #3a375e) : #272641)
+    ink(cx+1,cy,36,29,selected ? #ffcb78 : #544b70)
+    ink(cx+2,cy+1,34,27,available ? (selected ? #744761 : #3a375e) : #272641)
     if (available) {
-      blit(portrait,deck[k],cx+8,cy+2,32,26)
+      blit(portrait,deck[k],cx+3,cy+2,32,26)
     } else {
-      ink(cx+20,cy+9,8,8,#afa3b8)
-      ink(cx+22,cy+11,4,5,#272641)
-      ink(cx+18,cy+14,12,8,#9888ab)
-      ink(cx+18,cy+14,12,2,#c1b2ca)
-      ink(cx+23,cy+17,2,3,#393354)
+      ink(cx+15,cy+9,8,8,#afa3b8)
+      ink(cx+17,cy+11,4,5,#272641)
+      ink(cx+13,cy+14,12,8,#9888ab)
+      ink(cx+13,cy+14,12,2,#c1b2ca)
+      ink(cx+18,cy+17,2,3,#393354)
     }
   }
 }
@@ -365,10 +467,16 @@ ink(40,109,0.6,7,#554d68)
 ink(123,109,0.6,7,#554d68)
 label(dayText,20,112.5,day>999 ? 5.5 : 6.8,#fae3c5)
 label(statusText,81,112.5,6.8,#fff4dc)
-if (album) {
+if (tray) {
+  for j in range(4) {
+    ink(106+j,109+j,1,1,#ffcb78)
+    ink(106+j,115-j,1,1,#ffcb78)
+  }
+}
+if (album || tray) {
   for j in range(7) {
-    ink(138+j,109+j,2,2,#ffcb99)
-    ink(144-j,109+j,2,2,#ffcb99)
+    ink((album ? 133 : 138)+j,(album ? 82 : 109)+j,2,2,#ffcb99)
+    ink((album ? 139 : 144)-j,(album ? 82 : 109)+j,2,2,#ffcb99)
   }
 } else {
   blit(heart,0,127,108,9,9)

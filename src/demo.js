@@ -10,23 +10,23 @@ if(lang!=='es')lang='en';
 const locales={
  es:{
   sub:'Abre el regalo junto a Meimei. Toca su patita para chocar los cinco o acaríciale la cabeza.',
-  more:'Tócale la nariz o acaríciale la cabeza. El lado izquierdo del cielo cambia el paisaje y el derecho, el clima.',
+  more:'Toca el plato para elegir un menú. Si duerme, tócale la cabeza dos veces o desliza el dedo para ver sus sueños.',
   scene:'Hora del día',scenes:['Amanecer','Día','Atardecer','Noche'],
-  mood:'Estado de Meimei',moods:['Feliz','Con hambre','Triste','Enojado','Bailando','Sin pilas','Dormido'],
+  mood:'Estado de Meimei',moods:['Feliz','Con hambre','Triste','Enojado','Bailando','Sin pilas','Dormido','Sin energía'],
   install:'Abrir en OmaLauncher',file:'Descargar .owl',how:'Cómo jugar',close:'Cerrar',
-  tips:['Cabeza|Acariciar','Patita|Chocar los cinco','Nariz|Hacer cosquillas','Plato|Dar de comer','Estambre|Jugar','Refugio|Dormir o despertar','Cielo a la izquierda|Cambiar paisaje','Cielo a la derecha|Cambiar clima','Día|Ver cuidados','Centro de la barra|Abrir álbum','Corazón|Ajustar movimiento'],
-  note:'Llega un regalo a las 5 a. m. hasta reunir los nueve. Si te saltas días, Meimei guarda esas sorpresas en tu álbum. En la demo puedes avanzar el día o verlos todos. Recarga para volver a empezar.',
+  tips:['Cabeza|Acariciar','Patita|Chocar los cinco','Nariz|Hacer cosquillas','Plato|Elegir comida','Estambre|Jugar','Refugio|Dormir o despertar','Arriba a la izquierda|Cambiar paisaje','Arriba a la derecha|Cambiar efectos','Día|Ver cuidados','Centro de la barra|Abrir álbum','Corazón|Ajustar movimiento'],
+  note:'Llega un regalo a las 5 a. m. hasta reunir los once. Si te saltas días, Meimei guarda esas sorpresas en tu álbum. En la demo puedes avanzar el día o verlos todos. Recarga para volver a empezar.',
   controls:'Toca a Meimei. Pulsa Intro para ver los controles.',
-  next:'Siguiente día',all:'Ver los 9',back:'Volver',preview:'Vista libre',place:'Paisaje',gift:'Abrir regalo',locked:'Por descubrir'
+  next:'Siguiente día',all:'Ver los 11',back:'Volver',preview:'Vista libre',place:'Paisaje',gift:'Abrir regalo',locked:'Por descubrir'
  },
  en:{
   sub:'Open the gift beside Meimei. Tap the raised paw for a high five or stroke that fluffy head.',
-  more:'Tickle that nose or stroke the fluffy head. Tap the left sky for scenery and the right for weather.',
+  more:'Tap the bowl to pick a dish. During a nap, tap twice to wake Meimei or stroke that fluffy head to see a dream.',
   scene:'Time of day',scenes:['Sunrise','Day','Sunset','Night'],
-  mood:'Meimei’s mood',moods:['Happy','Hungry','Sad','Grumpy','Dancing','Low power','Asleep'],
+  mood:'Meimei’s mood',moods:['Happy','Hungry','Sad','Grumpy','Dancing','Low power','Asleep','No energy'],
   install:'Open in OmaLauncher',file:'Download .owl',how:'How to play',close:'Close',
-  tips:['Head|Pet','Paw|High five','Nose|Tickle','Bowl|Feed','Yarn|Play','Shelter|Nap or wake up','Left sky|Change scenery','Right sky|Change weather','Day|Check care stats','Middle of bar|Open album','Heart|Adjust motion'],
-  note:'A gift arrives at 5 a.m. until you have all nine looks. Missed gifts go straight to the album. In the demo you can skip ahead or preview all nine. Reload to start over.',
+  tips:['Head|Pet','Paw|High five','Nose|Tickle','Bowl|Choose food','Yarn|Play','Shelter|Nap or wake up','Top left|Change scenery','Top right|Change effects','Day|Check care stats','Middle of bar|Open album','Heart|Adjust motion'],
+  note:'A gift arrives at 5 a.m. until you have all eleven looks. Missed gifts go straight to the album. In the demo you can skip ahead or preview all eleven. Reload to start over.',
   controls:'Tap Meimei. Press Enter for controls.',
   next:'Next day',all:'See all',back:'Back',preview:'Free preview',place:'Scenery',gift:'Open gift',locked:'Locked'
  }
@@ -43,24 +43,26 @@ function blit(name,k,x,y,w,h){
 function rotate(angle,x,y){
  g.save();g.translate(x,y);g.rotate(pi*angle/180);g.translate(-x,-y)
 }
-const moods=['calm','hungry','sad','angry','dance','tired','sleep'];
-const actions=['pet','five','boop','feed','play','nap','place','sky','stats','album','motion'];
+const moods=['calm','hungry','sad','angry','dance','tired','sleep','drained'];
+const actions=['pet','five','boop','menu','play','nap','place','sky','stats','album','motion'];
 // The demo compresses the wait between days. A separate free preview does
 // not advance the visitor's album or change the device's saved state.
-const state={deck:[5,7,6,8,1,2,0,3,4],look:5,oldLook:0,place:0,sky:0,scene:2,day:1,move:0,
+const state={deck:[9,10,5,7,6,8,1,2,0,3,4],look:9,oldLook:0,place:3,sky:0,scene:1,day:1,move:0,
  side:0,act:'',stamp:-10,mood:'calm',bond:0,manual:false,unlocked:1,visibleCount:0,
- album:false,pending:true,meals:0,pets:0,games:0,fives:0,fed:-100,reduced:prefersQuiet.matches};
+ tray:false,dishId:0,course:0,peekAt:-10,weakUntil:0,album:false,pending:true,meals:0,pets:0,games:0,fives:0,fed:-100,reduced:prefersQuiet.matches};
 let saved=null;
 const seconds=()=>performance.now()/1000+1;
 function draw(time,s=state){
- const {look,oldLook,deck,manual,place,pending,unlocked,visibleCount,album,sky,scene,day,move,side,act,stamp,mood,bond,meals,pets,games,fives,reduced}=s;
- const asleep=mood==='sleep',age=time-stamp,active=age>=0&&age<(act==='stats'?4.5:act==='play'?3:act==='gift'?2.6:2.45);
+ const {tray,course,dishId,look,oldLook,deck,manual,place,pending,unlocked,visibleCount,album,sky,scene,day,move,side,act,stamp,mood,bond,meals,pets,games,fives,reduced}=s;
+ const asleep=mood==='sleep',age=time-stamp,active=age>=0&&age<(act==='peek'?3:act==='stats'?4.5:act==='play'?3:act==='gift'?2.6:2.45);
  const w=words[lang],weather=sky||[2,3,1,3,3,2,3][(day-1)%7];
  const dayText=w.day+' '+day,scoreText=bond>999?'999+':String(bond);
  const stats=[w.meals+' '+meals,w.pets+' '+pets,w.games+' '+games,w.fives+' '+fives];
- const statusText=album?(active&&act==='locked'?(pending?w.open:w.tomorrow):w.album+' '+visibleCount+'/9'):
-  active?(act==='gift'?w.gift+' '+unlocked+'/9':act==='place'?w.places[place]:act==='choose'||act==='close'?'Meimei':
-  act==='sky'?w.weather[sky]:act==='stats'?stats[min(3,floor(age*.89))]:
+ const craving=scene*5+(day+meals)%5;
+ const skyNames=place===3?w.lunar:place===4?w.water:w.weather;
+ const statusText=tray?w.menus[course]:album?(active&&act==='locked'?(pending?w.open:w.tomorrow):w.album+' '+visibleCount+'/'+deck.length):
+  active?(act==='feed'&&age<1.45?w.dishes[dishId]:act==='gift'?w.gift+' '+unlocked+'/'+deck.length:act==='place'?w.places[place]:act==='choose'||act==='close'?'Meimei':
+  act==='sky'?skyNames[sky]:act==='stats'?stats[min(3,floor(age*.89))]:
   act==='motion'?(reduced?w.quiet:w.lively):w.responses[act][move]):mood==='calm'?'Meimei':w.moods[mood];
  g.setTransform(6,0,0,6,0,0);g.imageSmoothingEnabled=false;
 @SCENE@
@@ -74,8 +76,20 @@ function action(act,x=80){
   s.pending=false;s.manual=false;s.visibleCount=s.unlocked;s.look=s.deck[s.unlocked-1]
  }
  s.album=act==='album'||act==='locked';
- if(act==='place')s.place=(s.place+1)%3;
- if(act==='feed'&&t-s.fed<60)act='full';
+ if(act==='place')s.place=(s.place+1)%5;
+ if(act==='menu'){
+  if(t-s.fed<60&&!saved)act='full';
+  else s.course=s.scene;
+ }
+ s.tray=act==='menu'||act==='cycle';
+ if(act==='cycle')s.course=(s.course+1)%4;
+ if(act==='peek'){
+  s.side=x<80?-1:1;
+  if(t-s.peekAt<3){act='rouse';s.mood='drained';s.weakUntil=t+600}
+  s.peekAt=act==='peek'?t:-10;
+ }
+ if(['nap','wake','dream','feed'].includes(act))s.peekAt=-10;
+ if(act==='feed'&&t-s.fed<60&&!saved)act='full';
  if(act==='nap'&&sleeping)act='wake';
  if((act==='pet'||act==='boop')&&sleeping)act='dream';
  if(act==='boop')s.bond++;
@@ -88,22 +102,31 @@ function action(act,x=80){
  if(act==='motion')s.reduced=!s.reduced;
  if(act==='sky')s.sky=(s.sky+1)%4;
  s.stamp=t;s.act=act;s.move=(s.move+1)%3;
- if(['gift','place','choose'].includes(act))refresh();
+ refresh();
  $('mood').selectedIndex=moods.indexOf(s.mood);
  draw(t);
 }
 function tap(x,y){
  if(busy())return;
+ if(state.tray){
+  if(y>=104&&x>=40&&x<123)action('cycle');
+  else if(y>=73&&y<104){
+   state.dishId=state.course*5+floor(x/32);
+   action('feed');
+  }else action('close');
+  return;
+ }
  if(state.album){
-  const col=floor((x-8)/48),row=floor((y-9)/31),i=row*3+col;
-  if(col<0||col>=3||row<0||row>=3)action('close');
+  const col=floor((x-4)/38),row=floor((y-9)/31),i=row*4+col;
+  if(col<0||col>=4||row<0||row>=3||i>=state.deck.length)action('close');
   else if(i<state.visibleCount)choose(i);
   else action('locked');
   return;
  }
  const act=y>=104?(x<40?'stats':x<123?'album':'motion'):
   state.pending&&x>=122&&y>=38&&y<75?'gift':
-  x>=112&&y>=73?'feed':x<36&&y>=79?'play':x<35&&y>=49?'nap':
+  x>=112&&y>=73?'menu':x<36&&y>=79?'play':x<35&&y>=49?'nap':
+  state.mood==='sleep'&&x>=36&&x<120&&y>=10?'peek':
   x>=32&&x<73&&y>=56?'five':x>=73&&x<87&&y>=47&&y<58?'boop':
   x<40?'place':x>119||y<10?'sky':'pet';
  action(act,x);
@@ -118,10 +141,10 @@ screenCanvas.onpointerdown=e=>{
  hold={...pos(e),drag:false};screenCanvas.setPointerCapture(e.pointerId);
 };
 screenCanvas.onpointermove=e=>{
- if(!e.isPrimary||!hold||busy()||state.album)return;
+ if(!e.isPrimary||!hold||busy()||state.album||state.tray)return;
  const {x,y}=pos(e);
  if(x<32||x>126||y<6||y>=74||abs(x-hold.x)<3&&!hold.drag)return;
- if(!hold.drag)action('pet',x);
+ if(!hold.drag)action(state.mood==='sleep'?'dream':'pet',x);
  hold.drag=true;state.stamp=seconds();state.side=max(-1,min(1,(x-80)/27));
 };
 screenCanvas.onpointerup=e=>{
@@ -194,22 +217,23 @@ function choose(i){
 }
 function advance(){
  const s=state;
- s.day++;s.manual=false;s.album=false;s.act='';s.stamp=-10;
- s.place=[0,1,2,1,2,0,2,0,1][(s.day-1)%9];
- if(s.day<=9){
+ const count=s.deck.length;
+ s.day++;s.tray=false;s.manual=false;s.album=false;s.act='';s.stamp=-10;
+ s.place=[3,4,0,1,2,1,0,4,2,3][(s.day-1)%10];
+ if(s.day<=count){
   s.oldLook=s.deck[s.day-2];s.look=s.deck[s.day-1];
   s.pending=true;s.visibleCount=s.day-1;s.unlocked=s.day;
  }else{
-  s.pending=false;s.visibleCount=9;
-  if((s.day-10)%9===0){
-   const last=s.round?s.round[8]:s.deck[8];
+  s.pending=false;s.visibleCount=count;
+  if((s.day-count-1)%count===0){
+   const last=s.round?s.round[count-1]:s.deck[count-1];
    s.round=[...s.deck];
-   for(let i=8;i>0;i--){
+   for(let i=count-1;i>0;i--){
     const j=floor(Math.random()*(i+1));[s.round[i],s.round[j]]=[s.round[j],s.round[i]];
    }
    if(s.round[0]===last)[s.round[0],s.round[1]]=[s.round[1],s.round[0]];
   }
-  s.look=s.round[(s.day-10)%9]
+  s.look=s.round[(s.day-count-1)%count]
  }
  refresh();draw(seconds());
 }
@@ -217,22 +241,22 @@ function free(){
  if(saved){Object.assign(state,saved);saved=null}
  else{
   saved={...state};
-  Object.assign(state,{visibleCount:9,unlocked:9,pending:false,manual:true});
+  Object.assign(state,{visibleCount:state.deck.length,unlocked:state.deck.length,pending:false,manual:true});
  }
- state.album=false;state.stamp=-10;state.act='';refresh();draw(seconds());
+ state.album=false;state.tray=false;state.stamp=-10;state.act='';refresh();draw(seconds());
 }
 function refresh(){
  const l=locales[lang],w=words[lang],s=state;
- $('counter').textContent=saved?l.preview:w.day+' '+String(s.day).padStart(2,'0')+' · '+s.visibleCount+'/9';
+ $('counter').textContent=saved?l.preview:w.day+' '+String(s.day).padStart(2,'0')+' · '+s.visibleCount+'/'+s.deck.length;
  $('next').textContent=l.next+' →';
  $('next').hidden=!!saved;
- $('sub').textContent=s.pending?l.sub:l.more;
+ $('sub').textContent=s.tray?(lang==='es'?'Elige un platillo o toca el nombre del menú para cambiar el horario. En vista libre puedes probarlos todos.':'Choose a dish or tap the menu name to change meals. Free preview lets you try them all.'):s.pending?l.sub:l.more;
  $('free').textContent=saved?l.back:l.all;
  $('place').selectedIndex=s.place;
  $('scene').selectedIndex=s.scene;
  $('mood').selectedIndex=moods.indexOf(s.mood);
  for(const [i,b] of [...$('looks').children].entries()){
-  if(i>=9)continue;
+  if(i>=s.deck.length)continue;
   const revealed=i<s.visibleCount, box=!revealed&&i===s.visibleCount&&s.pending;
   b.disabled=!revealed&&!box;
   b.title=(box?l.gift:revealed?'Meimei':l.locked)+' · '+(i+1);
@@ -282,7 +306,7 @@ async function setup(){
  await Promise.all(Object.values(sprites).flatMap(s=>s.frames.map(async(url,i)=>{
   const img=new Image();img.src='data:image/png;base64,'+url;await img.decode();s.frames[i]=img;
  })));
- for(let k=0;k<9;k++){
+ for(let k=0;k<state.deck.length;k++){
   const b=document.createElement('button'),thumb=document.createElement('canvas');
   thumb.width=80;thumb.height=68;
   b.append(thumb);b.onclick=()=>choose(k);$('looks').append(b);
@@ -292,15 +316,19 @@ async function setup(){
  $('place').onchange=e=>{state.place=Number(e.target.value);draw(seconds())};
  for(const k of ['es','en'])$(k).onclick=()=>setLanguage(k);
  await prepareDownload();
- $('scene').onchange=e=>{state.scene=Number(e.target.value);draw(seconds())};
+ $('scene').onchange=e=>{state.scene=Number(e.target.value);if(state.tray)state.course=state.scene;draw(seconds())};
  $('mood').onchange=e=>{
-  state.mood=moods[Number(e.target.value)];state.stamp=-10;state.fed=-100;draw(seconds());
+  state.mood=moods[Number(e.target.value)];state.stamp=-10;state.fed=-100;state.peekAt=-10;
+  state.tray=false;state.album=false;state.weakUntil=0;refresh();draw(seconds());
  };
  $('how').onclick=()=>$('guide').showModal();$('close').onclick=()=>$('guide').close();
  setLanguage(lang);window.ready=true;
  let last=0;
  function tick(){
   const t=seconds(),active=t-state.stamp<4.5;
+  if(state.mood==='drained'&&state.weakUntil>0&&t>=state.weakUntil){
+   state.mood='calm';state.weakUntil=0;refresh()
+  }
   const rate=state.reduced?(active?10:4):active?24:state.mood==='dance'?18:state.mood==='sleep'?6:12;
   if(t-last>=1/rate-.002){draw(t);last=t}
   requestAnimationFrame(tick);

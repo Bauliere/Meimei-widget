@@ -37,10 +37,13 @@ function png(data,w,h,scale){
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
  try{
   const page=await browser.newPage();
-  for(const name of ['landscape.cjs','leopard.js','trinkets.js','portraits.js'])
+  for(const name of ['landscape.cjs','leopard.js','trinkets.js','portraits.js','kitchen.js','moon.js','ocean.js','headgear.js'])
    await page.addScriptTag({path:path.join(__dirname,name)});
   const images=await page.evaluate(()=>{
-   const res={},art={...leopardArt(),...trinketArt()};
+   const res={},art={...leopardArt(),...trinketArt(),...kitchenArt(),...headgearArt()};
+   for(const draw of [moonScene,oceanScene]){
+    for(let phase=0;phase<4;phase++)art.alps.push(draw(phase));
+   }
    art.portrait=portraits(art);
    for(const [name,frames] of Object.entries(art)){
     const {width:w,height:h}=frames[0];

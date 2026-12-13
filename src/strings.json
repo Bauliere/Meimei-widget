@@ -16,10 +16,11 @@
     "moods": {
       "sleep": "Soñando…",
       "angry": "¡Mi comida!",
-      "sad": "¿Y mi pez?",
+      "sad": "¿Y mi comida?",
       "hungry": "Tengo hambre",
       "dance": "¡Esa canción!",
-      "tired": "Sin pilas…"
+      "tired": "Sin pilas…",
+      "drained": "Sin energía"
     },
     "responses": {
       "pet": [
@@ -34,7 +35,7 @@
       ],
       "feed": [
         "Ñam ñam",
-        "¡Pescadito!",
+        "¡Delicioso!",
         "Qué rico"
       ],
       "play": [
@@ -66,6 +67,16 @@
         "¡Achís!",
         "¿Mi nariz?",
         "¡Salud!"
+      ],
+      "peek": [
+        "¿Mmm?",
+        "Déjame dormir",
+        "Cinco más…"
+      ],
+      "rouse": [
+        "¿Ya?",
+        "Sin energía",
+        "Un bostezo…"
       ]
     },
     "album": "Álbum",
@@ -75,7 +86,49 @@
     "places": [
       "Montañas",
       "Cerezos",
-      "Faro"
+      "Faro",
+      "Luna",
+      "Submarino"
+    ],
+    "lunar": [
+      "Automático",
+      "Asteroides",
+      "Estrellas",
+      "En calma"
+    ],
+    "water": [
+      "Automático",
+      "Burbujas",
+      "Cardumen",
+      "En calma"
+    ],
+    "menus": [
+      "Desayuno",
+      "Comida",
+      "Merienda",
+      "Cena"
+    ],
+    "dishes": [
+      "Hot cakes",
+      "Pan con huevo",
+      "Waffle",
+      "Cuernito",
+      "Cereal",
+      "Taco",
+      "Onigiri",
+      "Sándwich",
+      "Hamburguesa",
+      "Pescado",
+      "Pastel",
+      "Galleta",
+      "Manzana",
+      "Flan",
+      "Sandía",
+      "Ramen",
+      "Pizza",
+      "Dumplings",
+      "Pollo asado",
+      "Nigiri"
     ]
   },
   "en": {
@@ -95,10 +148,11 @@
     "moods": {
       "sleep": "Dreaming…",
       "angry": "Feed me!",
-      "sad": "Miss my fish",
+      "sad": "Miss my food",
       "hungry": "I'm hungry",
       "dance": "My song!",
-      "tired": "Low power…"
+      "tired": "Low power…",
+      "drained": "No energy"
     },
     "responses": {
       "pet": [
@@ -113,7 +167,7 @@
       ],
       "feed": [
         "Nom nom",
-        "Fish time!",
+        "Yummy!",
         "So good"
       ],
       "play": [
@@ -145,6 +199,16 @@
         "Achoo!",
         "My nose!",
         "Bless me!"
+      ],
+      "peek": [
+        "Hmm?",
+        "Let me sleep",
+        "Five more…"
+      ],
+      "rouse": [
+        "Already?",
+        "No energy",
+        "Yaaawn…"
       ]
     },
     "album": "Album",
@@ -154,7 +218,49 @@
     "places": [
       "Mountains",
       "Blossoms",
-      "Lighthouse"
+      "Lighthouse",
+      "Moon",
+      "Underwater"
+    ],
+    "lunar": [
+      "Automatic",
+      "Asteroids",
+      "Star shower",
+      "Still sky"
+    ],
+    "water": [
+      "Automatic",
+      "Bubbles",
+      "Fish school",
+      "Still water"
+    ],
+    "menus": [
+      "Breakfast",
+      "Lunch",
+      "Snack",
+      "Dinner"
+    ],
+    "dishes": [
+      "Pancakes",
+      "Egg toast",
+      "Waffle",
+      "Croissant",
+      "Cereal",
+      "Taco",
+      "Onigiri",
+      "Sandwich",
+      "Burger",
+      "Fish",
+      "Cake",
+      "Cookie",
+      "Apple",
+      "Flan",
+      "Watermelon",
+      "Ramen",
+      "Pizza",
+      "Dumplings",
+      "Roast chicken",
+      "Nigiri"
     ]
   }
 }
