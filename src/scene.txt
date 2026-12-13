@@ -1,19 +1,26 @@
 // Shared scene. blit and ink expand to OWL image and Canvas primitives.
 let t = reduced ? floor(time*3)/3 : time
 let a = active ? age : 0
+let opening = active && act == "gift"
+let surprise = opening && a >= 0.72 && a < 1.85
+let costume = ((pending && !manual) || opening && a < 0.72) ? oldLook : look
+let sneeze = active && act == "boop"
+let sniff = sneeze ? max(0,1-abs(a-0.39)*3.5) : 0
+let achoo = sneeze ? max(0,1-abs(a-0.58)*7.5) : 0
 let feeding = active && act == "feed"
 let purring = active && (act == "pet" || act == "dream")
 let high = active && act == "five"
 let playing = active && act == "play"
-let reacting = high || purring || playing || feeding || active && act == "wake"
-let snooze = asleep && !high && !playing && !feeding
+let reacting = opening || sneeze || high || purring || playing || feeding || active && act == "wake"
+let snooze = asleep && !opening && !high && !playing && !feeding
 let grumpy = mood == "angry" && !reacting
 let sad = mood == "sad" && !reacting
 let hungry = mood == "hungry" && !reacting
 let dance = mood == "dance" && !reacting
-let goofy = look == 4
-let alien = look == 2
-let v = alien ? 1 : 0
+let goofy = costume == 4
+let alien = costume == 2
+let extraEyes = costume == 8
+let v = alien ? 1 : extraEyes ? 2 : 0
 let pulse = reduced ? 0 : 1
 let tick = floor(t*6)
 let drift = floor(t/2.65)%7
@@ -22,22 +29,25 @@ let blink = t%4.6 < 0.14 || (t%11.7 > 11.1 && t%11.7 < 11.23)
 let crouch = playing ? round(3*max(0,1-abs(a-0.25)*4)) : 0
 let spring = high ? max(0,1-abs(a-0.32)*3.2) : 0
 let joy = purring ? sin(a*(5+move*1.6))*max(0,1-a/2.45) : 0
-let lift = pulse*round(high ? spring*5 : playing ? (a>0.28 && a<1.98 ? 6*abs(sin((a-0.28)*5.55)) : 0) : dance ? 3*abs(sin(t*4.4)) : active && act == "wake" ? 4*max(0,1-abs(a-0.4)*2) : 0)
+let lift = pulse*round(surprise ? 5*max(0,1-abs(a-0.98)*4) : high ? spring*5 : playing ? (a>0.28 && a<1.98 ? 6*abs(sin((a-0.28)*5.55)) : 0) : dance ? 3*abs(sin(t*4.4)) : active && act == "wake" ? 4*max(0,1-abs(a-0.4)*2) : 0)
 // Leave headroom for the cap and the antennae when Meimei jumps.
-let hop = look == 1 || alien ? min(2,lift) : lift
+let hop = costume == 1 || alien || costume >= 5 && costume <= 7 ? min(2,lift) : lift
 let nibble = feeding && a > 0.64 && a < 1.86
 let full = active && act == "full"
 let cheeks = (purring && !snooze) || (feeding && a>1.55) || full
 let glance = playing ? round(-4*cos(a*3.14)) : feeding && a<0.8 ? 3 : dance ? round(2*sin(t*4.4)) : purring ? round(side*3) : grumpy ? round(sin(t*9)*0.7) : 0
 let hx = pulse*glance
 let breath = round(sin(t*(snooze ? 1.7 : 2.4)))
-let hy = (snooze ? 5 : sad ? 3 : grumpy ? 1 : 0) + pulse*(breath + crouch + (nibble ? round(2*sin(16*a)) : 0) - round(joy*2)) - hop
-let tilt = (goofy ? -4 : 0) + pulse*(purring ? side*(5+round(joy*3)) : dance ? round(5*sin(4.4*t)) : snooze ? 6 : feeding ? round(4*sin(5*a)) : full ? round(6*sin(a*12)) : high ? move*3-4 : active && act == "wake" ? round(6*sin(a*10)*max(0,1-a)) : 0)
+let nod = pulse*round(5*achoo-3*sniff)
+let vertical = nod + (snooze ? 5 : sad ? 3 : grumpy ? 1 : 0) + pulse*(breath + crouch + (nibble ? round(2*sin(16*a)) : 0) - round(joy*2)) - hop
+let hy = max(costume == 1 || costume == 5 || costume == 6 ? 0 : alien || costume == 7 ? -2 : -10,vertical)
+let tilt = (goofy ? -4 : 0) + pulse*(sneeze ? round(-3*sniff+7*achoo) : purring ? side*(5+round(joy*3)) : dance ? round(5*sin(4.4*t)) : snooze ? 6 : feeding ? round(4*sin(5*a)) : full ? round(6*sin(a*12)) : high ? move*3-4 : active && act == "wake" ? round(6*sin(a*10)*max(0,1-a)) : 0)
 let batting = playing && a>0.35 && a<2
-let wave = high ? round(6*sin(a*(7+move*1.6))*max(0,1-a/2.2)) : batting ? round(6*sin(6*a)) : 0
+let wave = high ? round(4*sin(a*(7+move*1.6))*max(0,1-a/2.2)) : batting ? round(5*sin(6*a)) : 0
 let px = 32+pulse*(wave+(playing ? -4 : 0))
 let py = 56-hop+pulse*((snooze ? 5 : purring ? -2 : 0)+breath-(high ? round(6*spring) : batting ? round(3*abs(sin(5*a))) : 0))
-let big = high ? pulse*round(6*spring) : 0
+let big = high ? pulse*round(5*spring) : 0
+let reach = snooze ? 3 : high && spring>0.35 ? 1 : px<27 ? 2 : 0
 let tailPose = floor(t*(playing ? 5 : dance ? 3 : snooze ? 0.6 : 1.6))%4
 let twitch = pulse*(t%5.4<0.42 ? round(12*sin(t%5.4*16)) : 0)
 let leftEar = grumpy ? -25 : sad ? -18 : snooze ? -9 : purring ? -11 : twitch
@@ -46,19 +56,41 @@ let drop = playing ? min(1,a/2.7) : 0
 let ballX = playing ? round(10+(26+5*move)*abs(sin(drop*6.28))*(1-drop)) : 10
 let ballY = playing ? round(83-(24+move*4)*abs(sin(drop*(2+move)*pi))*(1-drop)) : 83
 let nose = feeding && a < 0.7
-let lick = (feeding && a>1.86 && a<2.23) || (look==3 && !snooze && !grumpy && !sad && !nibble && t%6<5.3)
-let eyes = snooze ? 2 : purring || (feeding && a>0.78) || full ? 1 : blink ? 6 : sad ? 3 : grumpy || mood == "tired" && !reacting ? 8 : hungry || playing ? 4 : high && a<1 ? 7 : nose ? 5 : stillEye
-let lips = nibble ? (floor(a*9)%2==0 ? 2 : 1) : lick ? 5 : grumpy ? 4 : sad ? 3 : high || purring || dance || full ? 1 : hungry && t%4>3.1 ? 2 : 0
+let lick = (feeding && a>1.86 && a<2.23) || (costume==3 && !snooze && !grumpy && !sad && !nibble && t%6<5.3)
+let eyes = snooze ? 2 : surprise ? 7 : sneeze && a>0.36 && a<0.9 ? 6 : purring || (feeding && a>0.78) || full ? 1 : blink ? 6 : sad ? 3 : grumpy || mood == "tired" && !reacting ? 8 : hungry || playing ? 4 : high && a<1 ? 7 : nose ? 5 : stillEye
+let lips = sneeze && a>0.22 && a<0.81 ? 2 : surprise ? 1 : nibble ? (floor(a*9)%2==0 ? 2 : 1) : lick ? 5 : grumpy ? 4 : sad ? 3 : high || purring || dance || full ? 1 : hungry && t%4>3.1 ? 2 : 0
 let eyeGap = goofy ? 4 : 0
 let skyColor = scene == 3 ? #b5c6ff : #fff3db
 
-blit(alps,scene,0,0)
+blit(alps,place*4+scene,0,0)
 if (weather == 1) {
   ink(0,0,160,103,alpha(#182555,0.25))
 }
-for k in range(4) {
-  let steam = (t*5+k*4)%16
-  ink(30+round(sin(steam*0.45)*2),60-floor(steam),2+floor(steam/7),2,alpha(skyColor,0.6-steam*0.032))
+if (place == 0) {
+  for k in range(4) {
+    let steam = (t*5+k*4)%16
+    ink(30+round(sin(steam*0.45)*2),60-floor(steam),2+floor(steam/7),2,alpha(skyColor,0.6-steam*0.032))
+  }
+} else if (place == 1) {
+  for k in range(reduced ? 3 : 11) {
+    let fy = (k*23+t*(6+k%4))%97
+    let fx = floor((k*47+fy*0.6+9*sin(fy*0.19+k)+160)%160)
+    ink(fx,floor(fy),2,1,#ffbbd0)
+    ink(fx+round(sin(fy*0.4)),floor(fy)+1,1,1,#ffeff3)
+  }
+} else {
+  if (scene == 3 || scene == 2) {
+    let glow = 0.45+0.4*sin(t*2)
+    for k in range(12) {
+      ink(23-2*k,41-floor(k/3),2,4+2*floor(k/3),alpha(#ffeda2,glow*(1-k/12)*0.47))
+    }
+    ink(20,41,8,4,alpha(#fff6c3,glow))
+  }
+  for k in range(8) {
+    let seaX = (k*43+5)%153
+    let seaY = 71+k*3%12
+    ink(seaX,seaY,4+round(2*sin(t+k)),1,alpha(#fff5d2,0.42+0.4*sin(t*2.5+k)))
+  }
 }
 if (scene == 3) {
   for k in range(7) {
@@ -101,12 +133,30 @@ rotate(tilt,80+hx,48+hy) {
       blit(bulb,0,bx+(k*2-1)*7+sway-3,by-19)
     }
   }
-  if (look == 1) {
+  if (costume == 1) {
     blit(cap,0,44+hx,1+hy)
     blit(pom,0,116+hx+round(sin(t*3)),22+hy+round(2*sin(t*3)))
   }
-  blit(eye,eyes,54+hx,31+hy+eyeGap)
-  blit(eye,high && a>=1 && a<1.5 ? 1 : eyes,88+hx,31+hy-eyeGap)
+  if (costume == 5) {
+    blit(citrus,0,30+hx,hy)
+  }
+  if (costume == 6) {
+    blit(baseball,0,30+hx,hy)
+  }
+  if (costume == 7) {
+    blit(ribbon,0,30+hx,hy)
+  }
+  let wink = high && a>=1 && a<1.5
+  if (extraEyes) {
+    let lowEyes = snooze || purring || blink || (sneeze && a < 1) ? eyes : t%6.5<0.27 ? 6 : eyes
+    blit(eye,eyes,54+hx,30+hy,18,14)
+    blit(eye,wink ? 1 : eyes,88+hx,30+hy,18,14)
+    blit(eye,lowEyes,55+hx,44+hy,15,10)
+    blit(eye,wink ? 1 : lowEyes,89+hx,44+hy,15,10)
+  } else {
+    blit(eye,eyes,54+hx,31+hy+eyeGap)
+    blit(eye,wink ? 1 : eyes,88+hx,31+hy-eyeGap)
+  }
   if (grumpy || sad) {
     for k in range(11) {
       let sy = grumpy ? round(k*0.48) : 5-round(k*0.48)
@@ -114,7 +164,7 @@ rotate(tilt,80+hx,48+hy) {
       ink(99+hx-k,30+hy+sy-eyeGap,2,2,#261c32)
     }
   }
-  if (cheeks) {
+  if (cheeks && !extraEyes) {
     ink(55+hx,50+hy,9,3,alpha(#ff8290,0.69))
     ink(96+hx,50+hy,9,3,alpha(#ff8290,0.69))
   }
@@ -125,7 +175,7 @@ rotate(tilt,80+hx,48+hy) {
     ink(101+hx,46+hy+tear-eyeGap,1,1,#ffffff)
   }
 }
-blit(arm,v,px+9,py+12,35,33+(56-py))
+blit(arm,v*4+reach,30,54-hop)
 rotate(pulse*(high ? wave*2 : batting ? -13 : purring ? round(joy*5) : 0),px+20,py+24) {
   blit(paw,v,px-big,py-big,38+2*big,34+2*big)
 }
@@ -165,7 +215,7 @@ if (purring || high && a>0.62 || feeding && a>1.25 || full) {
     blit(heart,0,round(110+6*k+3*sin(t*5+k)),round(54-34*rise),sz,sz)
   }
 }
-if (active && act == "dream") {
+if (active && act == "dream" && !pending) {
   let dreamY = round(34+2*sin(a*5))
   ink(123,dreamY,26,18,#423150)
   ink(124,dreamY+1,24,16,#fff7e2)
@@ -206,7 +256,7 @@ if (grumpy) {
     ink(xSign-2+4*k,ySign+6,4,2,#ff575a)
   }
 }
-if ((hungry || grumpy || sad) && t%5<3.8) {
+if ((hungry || grumpy || sad) && t%5<3.8 && !pending) {
   let wob = round(sin(t*4))
   ink(121,48+wob,29,18,#30233e)
   ink(122,49+wob,27,16,#fff3db)
@@ -231,11 +281,96 @@ if (weather==2) {
     }
   }
 }
+// A box waits in the right-hand clearing. Its lid pops, then a spark arcs
+// towards Meimei. The coat switches only when the spark reaches the ears.
+if (pending || opening && a < 0.96) {
+  let pop = opening ? min(1,a/0.93) : 0
+  let bounce = reduced ? 0 : round(2*sin(t*3.3))
+  let squeeze = opening ? round(max(0,1-abs(a-0.13)*7)*4) : 0
+  let shrink = opening ? round(13*max(0,min(1,(pop-0.58)*2.4))) : 0
+  let size = max(1,26-2*shrink)
+  let top = 45+bounce+squeeze
+  let flying = pulse*max(0,min(1,(pop-0.12)*1.8))
+  let lidX = round(128-11*flying)
+  let lidY = top-round(7*flying+21*sin(pi*flying))
+  blit(giftBox,0,128+shrink,top+shrink,size,max(1,size-squeeze-1))
+  rotate(round(-32*flying),lidX+13,lidY+9) {
+    blit(giftLid,0,lidX+shrink,lidY+shrink,size,max(1,size-squeeze-1))
+  }
+  if (!opening) {
+    let sideStar = floor(t*1.7)%2
+    blit(shine,0,124+sideStar*25,42+sideStar*9+bounce,8,8)
+  }
+}
+if (opening && a > 0.20 && a < 0.78) {
+  let u = min(1,(a-0.20)/0.58)
+  for k in range(5) {
+    let pos = max(0,u-k*0.048)
+    let xSpark = round(138-58*pos)
+    let ySpark = round(51-30*pos-24*sin(pi*pos))
+    ink(xSpark-1,ySpark-1,3,3,alpha(#ffd679,1-k*0.15))
+  }
+  blit(shine,0,round(131-58*u),round(44-30*u-24*sin(pi*u)),15,15)
+}
+if (opening && a >= 0.72 && a < 2.48) {
+  let flight = (a-0.72)/1.76
+  for k in range(reduced ? 6 : 22) {
+    let rad = (k+0.25)*2.4
+    let dist = (1-(1-flight)*(1-flight))*(52+k%4*7)
+    let sx = round(80+cos(rad)*dist)
+    let sy = round(20+sin(rad)*dist*0.43+flight*flight*55)
+    if (sx<48 || sx>111 || sy<27 || sy>68) {
+      let color = k%4 == 0 ? #ffd06a : k%4 == 1 ? #efffff : k%4 == 2 ? #ff889a : #7ae9ee
+      ink(sx,sy,1+k%2,3,alpha(color,min(1,4-4*flight)))
+    }
+  }
+  if (flight < 0.7) {
+    blit(shine,0,28,round(24-16*flight),12,12)
+    blit(shine,0,116,round(33-18*flight),10,10)
+  }
+}
+if (sneeze && a > 0.50 && a < 1.24) {
+  let puff = (a-0.50)/0.74
+  for k in range(5) {
+    let dx = 9+round(puff*(18+k*3))
+    let dy = 58+round(puff*(k-1)*6)
+    ink(80+dx,dy,3,1,alpha(#d8fcff,1-puff))
+    ink(81+dx,dy-1,1,3,alpha(#d8fcff,1-puff))
+  }
+}
+if (album) {
+  ink(0,0,160,104,#201f3c)
+  ink(9,4,142,1,#615370)
+  for k in range(9) {
+    let cx = 8+k%3*48
+    let cy = 9+floor(k/3)*31
+    let available = k < visibleCount
+    let selected = available && deck[k] == costume
+    ink(cx+2,cy,44,29,selected ? #ffcb78 : #544b70)
+    ink(cx+3,cy+1,42,27,available ? (selected ? #744761 : #3a375e) : #272641)
+    if (available) {
+      blit(portrait,deck[k],cx+8,cy+2,32,26)
+    } else {
+      ink(cx+20,cy+9,8,8,#afa3b8)
+      ink(cx+22,cy+11,4,5,#272641)
+      ink(cx+18,cy+14,12,8,#9888ab)
+      ink(cx+18,cy+14,12,2,#c1b2ca)
+      ink(cx+23,cy+17,2,3,#393354)
+    }
+  }
+}
 ink(0,104,160,16,#191930)
 ink(0,104,160,1,#706481)
 ink(40,109,0.6,7,#554d68)
 ink(123,109,0.6,7,#554d68)
 label(dayText,20,112.5,day>999 ? 5.5 : 6.8,#fae3c5)
 label(statusText,81,112.5,6.8,#fff4dc)
-blit(heart,0,127,108,9,9)
-label(scoreText,146,112.5,6.8,#ffb1ae)
+if (album) {
+  for j in range(7) {
+    ink(138+j,109+j,2,2,#ffcb99)
+    ink(144-j,109+j,2,2,#ffcb99)
+  }
+} else {
+  blit(heart,0,127,108,9,9)
+  label(scoreText,146,112.5,6.8,#ffb1ae)
+}

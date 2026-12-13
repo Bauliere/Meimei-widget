@@ -9,22 +9,26 @@ let lang=new URLSearchParams(location.search).get('lang') || navigator.language.
 if(lang!=='es')lang='en';
 const locales={
  es:{
-  sub:'Toca su patita para chocar los cinco. Desliza el dedo sobre su cabeza para darle mimos.',
+  sub:'Abre el regalo junto a Meimei. Toca su patita para chocar los cinco o acaríciale la cabeza.',
+  more:'Tócale la nariz o acaríciale la cabeza. El lado izquierdo del cielo cambia el paisaje y el derecho, el clima.',
   scene:'Hora del día',scenes:['Amanecer','Día','Atardecer','Noche'],
   mood:'Estado de Meimei',moods:['Feliz','Con hambre','Triste','Enojado','Bailando','Sin pilas','Dormido'],
   install:'Abrir en OmaLauncher',file:'Descargar .owl',how:'Cómo jugar',close:'Cerrar',
-  tips:['Cabeza|Acariciar','Patita|Chocar los cinco','Pescado|Dar de comer','Estambre|Jugar','Cabaña|Dormir o despertar','Cielo|Cambiar el clima','Día|Ver cuidados','Corazón|Ajustar movimiento'],
-  note:'En el widget cambia de aspecto a las 5 a. m. sin repetirse en cinco días. Aquí puedes probar cada día y estado. Los cuidados de la demo se reinician al recargar.',
-  controls:'Toca a Meimei. Pulsa Intro para ver los controles.'
+  tips:['Cabeza|Acariciar','Patita|Chocar los cinco','Nariz|Hacer cosquillas','Plato|Dar de comer','Estambre|Jugar','Refugio|Dormir o despertar','Cielo a la izquierda|Cambiar paisaje','Cielo a la derecha|Cambiar clima','Día|Ver cuidados','Centro de la barra|Abrir álbum','Corazón|Ajustar movimiento'],
+  note:'Llega un regalo a las 5 a. m. hasta reunir los nueve. Si te saltas días, Meimei guarda esas sorpresas en tu álbum. En la demo puedes avanzar el día o verlos todos. Recarga para volver a empezar.',
+  controls:'Toca a Meimei. Pulsa Intro para ver los controles.',
+  next:'Siguiente día',all:'Ver los 9',back:'Volver',preview:'Vista libre',place:'Paisaje',gift:'Abrir regalo',locked:'Por descubrir'
  },
  en:{
-  sub:'Tap the raised paw for a high five. Stroke Meimei’s head to make those big eyes close with delight.',
+  sub:'Open the gift beside Meimei. Tap the raised paw for a high five or stroke that fluffy head.',
+  more:'Tickle that nose or stroke the fluffy head. Tap the left sky for scenery and the right for weather.',
   scene:'Time of day',scenes:['Sunrise','Day','Sunset','Night'],
   mood:'Meimei’s mood',moods:['Happy','Hungry','Sad','Grumpy','Dancing','Low power','Asleep'],
   install:'Open in OmaLauncher',file:'Download .owl',how:'How to play',close:'Close',
-  tips:['Head|Pet','Paw|High five','Fish|Feed','Yarn|Play','Cabin|Nap or wake up','Sky|Change weather','Day|Check care stats','Heart|Adjust motion'],
-  note:'On your phone, a new look arrives at 5 a.m. each day without repeats for five days. Try each day and mood here. The demo resets when you reload.',
-  controls:'Tap Meimei. Press Enter for controls.'
+  tips:['Head|Pet','Paw|High five','Nose|Tickle','Bowl|Feed','Yarn|Play','Shelter|Nap or wake up','Left sky|Change scenery','Right sky|Change weather','Day|Check care stats','Middle of bar|Open album','Heart|Adjust motion'],
+  note:'A gift arrives at 5 a.m. until you have all nine looks. Missed gifts go straight to the album. In the demo you can skip ahead or preview all nine. Reload to start over.',
+  controls:'Tap Meimei. Press Enter for controls.',
+  next:'Next day',all:'See all',back:'Back',preview:'Free preview',place:'Scenery',gift:'Open gift',locked:'Locked'
  }
 };
 function alpha(c,a){return c+round(255*max(0,min(a,1))).toString(16).padStart(2,'0')}
@@ -40,26 +44,41 @@ function rotate(angle,x,y){
  g.save();g.translate(x,y);g.rotate(pi*angle/180);g.translate(-x,-y)
 }
 const moods=['calm','hungry','sad','angry','dance','tired','sleep'];
-const actions=['pet','five','feed','play','nap','sky','stats','motion'];
-const state={look:0,sky:0,scene:2,day:1,move:0,side:0,act:'',stamp:-10,mood:'calm',bond:0,
- meals:0,pets:0,games:0,fives:0,fed:-100,reduced:prefersQuiet.matches};
+const actions=['pet','five','boop','feed','play','nap','place','sky','stats','album','motion'];
+// The demo compresses the wait between days. A separate free preview does
+// not advance the visitor's album or change the device's saved state.
+const state={deck:[5,7,6,8,1,2,0,3,4],look:5,oldLook:0,place:0,sky:0,scene:2,day:1,move:0,
+ side:0,act:'',stamp:-10,mood:'calm',bond:0,manual:false,unlocked:1,visibleCount:0,
+ album:false,pending:true,meals:0,pets:0,games:0,fives:0,fed:-100,reduced:prefersQuiet.matches};
+let saved=null;
 const seconds=()=>performance.now()/1000+1;
 function draw(time,s=state){
- const {look,sky,scene,day,move,side,act,stamp,mood,bond,meals,pets,games,fives,reduced}=s;
- const asleep=mood==='sleep',age=time-stamp,active=age>=0&&age<(act==='stats'?4.5:act==='play'?3:2.45);
- const w=words[lang],weather=sky||[2,2,3,1,3][look];
+ const {look,oldLook,deck,manual,place,pending,unlocked,visibleCount,album,sky,scene,day,move,side,act,stamp,mood,bond,meals,pets,games,fives,reduced}=s;
+ const asleep=mood==='sleep',age=time-stamp,active=age>=0&&age<(act==='stats'?4.5:act==='play'?3:act==='gift'?2.6:2.45);
+ const w=words[lang],weather=sky||[2,3,1,3,3,2,3][(day-1)%7];
  const dayText=w.day+' '+day,scoreText=bond>999?'999+':String(bond);
  const stats=[w.meals+' '+meals,w.pets+' '+pets,w.games+' '+games,w.fives+' '+fives];
- const statusText=active?(act==='sky'?w.weather[sky]:act==='stats'?stats[min(3,floor(age*.89))]:
-  act==='motion'?(reduced?w.quiet:w.lively):w.responses[act][move]):mood==='calm'?w.names[look]:w.moods[mood];
+ const statusText=album?(active&&act==='locked'?(pending?w.open:w.tomorrow):w.album+' '+visibleCount+'/9'):
+  active?(act==='gift'?w.gift+' '+unlocked+'/9':act==='place'?w.places[place]:act==='choose'||act==='close'?'Meimei':
+  act==='sky'?w.weather[sky]:act==='stats'?stats[min(3,floor(age*.89))]:
+  act==='motion'?(reduced?w.quiet:w.lively):w.responses[act][move]):mood==='calm'?'Meimei':w.moods[mood];
  g.setTransform(6,0,0,6,0,0);g.imageSmoothingEnabled=false;
 @SCENE@
 }
+const busy=()=>state.act==='gift'&&seconds()-state.stamp<1;
 function action(act,x=80){
  const s=state,t=seconds(),sleeping=s.mood==='sleep';
+ if(busy())return;
+ if(act==='gift'){
+  if(!s.pending)return;
+  s.pending=false;s.manual=false;s.visibleCount=s.unlocked;s.look=s.deck[s.unlocked-1]
+ }
+ s.album=act==='album'||act==='locked';
+ if(act==='place')s.place=(s.place+1)%3;
  if(act==='feed'&&t-s.fed<60)act='full';
  if(act==='nap'&&sleeping)act='wake';
- if(act==='pet'&&sleeping)act='dream';
+ if((act==='pet'||act==='boop')&&sleeping)act='dream';
+ if(act==='boop')s.bond++;
  if(act==='feed'){s.meals++;s.fed=t;s.bond+=3;s.mood='calm'}
  if(act==='play'){s.games++;s.bond+=2}
  if(act==='five'){s.fives++;s.bond++}
@@ -69,13 +88,24 @@ function action(act,x=80){
  if(act==='motion')s.reduced=!s.reduced;
  if(act==='sky')s.sky=(s.sky+1)%4;
  s.stamp=t;s.act=act;s.move=(s.move+1)%3;
+ if(['gift','place','choose'].includes(act))refresh();
  $('mood').selectedIndex=moods.indexOf(s.mood);
  draw(t);
 }
 function tap(x,y){
- const act=y>=104?(x<121?'stats':'motion'):
-  x>=112&&y>=71?'feed':x<36&&y>=79?'play':x<35&&y>=49?'nap':
-  x>=32&&x<73&&y>=56?'five':x<40||x>119||y<10?'sky':'pet';
+ if(busy())return;
+ if(state.album){
+  const col=floor((x-8)/48),row=floor((y-9)/31),i=row*3+col;
+  if(col<0||col>=3||row<0||row>=3)action('close');
+  else if(i<state.visibleCount)choose(i);
+  else action('locked');
+  return;
+ }
+ const act=y>=104?(x<40?'stats':x<123?'album':'motion'):
+  state.pending&&x>=122&&y>=38&&y<75?'gift':
+  x>=112&&y>=73?'feed':x<36&&y>=79?'play':x<35&&y>=49?'nap':
+  x>=32&&x<73&&y>=56?'five':x>=73&&x<87&&y>=47&&y<58?'boop':
+  x<40?'place':x>119||y<10?'sky':'pet';
  action(act,x);
 }
 function pos(e){
@@ -88,7 +118,7 @@ screenCanvas.onpointerdown=e=>{
  hold={...pos(e),drag:false};screenCanvas.setPointerCapture(e.pointerId);
 };
 screenCanvas.onpointermove=e=>{
- if(!e.isPrimary||!hold)return;
+ if(!e.isPrimary||!hold||busy()||state.album)return;
  const {x,y}=pos(e);
  if(x<32||x>126||y<6||y>=74||abs(x-hold.x)<3&&!hold.drag)return;
  if(!hold.drag)action('pet',x);
@@ -157,49 +187,109 @@ async function prepareDownload(){
  }catch{/* Older browsers can still open the source on GitHub. */}
 }
 function choose(i){
- state.day=i+1;state.look=i;state.stamp=-10;
- for(const [k,b] of [...$('looks').children].entries())b.setAttribute('aria-pressed',k===i);
- $('counter').textContent=words[lang].day+' 0'+(i+1)+' / 05';
- $('name').textContent=words[lang].names[i];
- draw(seconds());
+ if(busy())return;
+ if(i===state.visibleCount&&state.pending){action('gift');return}
+ if(i>=state.visibleCount)return;
+ state.manual=true;state.look=state.deck[i];state.album=false;action('choose');
+}
+function advance(){
+ const s=state;
+ s.day++;s.manual=false;s.album=false;s.act='';s.stamp=-10;
+ s.place=[0,1,2,1,2,0,2,0,1][(s.day-1)%9];
+ if(s.day<=9){
+  s.oldLook=s.deck[s.day-2];s.look=s.deck[s.day-1];
+  s.pending=true;s.visibleCount=s.day-1;s.unlocked=s.day;
+ }else{
+  s.pending=false;s.visibleCount=9;
+  if((s.day-10)%9===0){
+   const last=s.round?s.round[8]:s.deck[8];
+   s.round=[...s.deck];
+   for(let i=8;i>0;i--){
+    const j=floor(Math.random()*(i+1));[s.round[i],s.round[j]]=[s.round[j],s.round[i]];
+   }
+   if(s.round[0]===last)[s.round[0],s.round[1]]=[s.round[1],s.round[0]];
+  }
+  s.look=s.round[(s.day-10)%9]
+ }
+ refresh();draw(seconds());
+}
+function free(){
+ if(saved){Object.assign(state,saved);saved=null}
+ else{
+  saved={...state};
+  Object.assign(state,{visibleCount:9,unlocked:9,pending:false,manual:true});
+ }
+ state.album=false;state.stamp=-10;state.act='';refresh();draw(seconds());
+}
+function refresh(){
+ const l=locales[lang],w=words[lang],s=state;
+ $('counter').textContent=saved?l.preview:w.day+' '+String(s.day).padStart(2,'0')+' · '+s.visibleCount+'/9';
+ $('next').textContent=l.next+' →';
+ $('next').hidden=!!saved;
+ $('sub').textContent=s.pending?l.sub:l.more;
+ $('free').textContent=saved?l.back:l.all;
+ $('place').selectedIndex=s.place;
+ $('scene').selectedIndex=s.scene;
+ $('mood').selectedIndex=moods.indexOf(s.mood);
+ for(const [i,b] of [...$('looks').children].entries()){
+  if(i>=9)continue;
+  const revealed=i<s.visibleCount, box=!revealed&&i===s.visibleCount&&s.pending;
+  b.disabled=!revealed&&!box;
+  b.title=(box?l.gift:revealed?'Meimei':l.locked)+' · '+(i+1);
+  b.setAttribute('aria-label',b.title);
+  b.setAttribute('aria-pressed',revealed&&s.deck[i]===s.look);
+  b.classList.toggle('box',box);
+  const ctx=b.firstChild.getContext('2d');
+  ctx.imageSmoothingEnabled=false;
+  ctx.clearRect(0,0,80,68);
+  if(revealed){
+   ctx.fillStyle=['#735174','#584c80','#415e81'][i%3];ctx.fillRect(0,0,80,68);
+   ctx.drawImage(sprites.portrait.frames[s.deck[i]],0,2,80,65);
+  }else if(box){
+   for(const key of ['giftBox','giftLid'])ctx.drawImage(sprites[key].frames[0],12,5,56,54);
+  }else{
+   ctx.fillStyle='#948ba9';ctx.fillRect(31,18,18,22);ctx.clearRect(35,22,10,12);
+   ctx.fillRect(27,30,26,19);ctx.fillStyle='#c1b2ca';ctx.fillRect(27,30,26,4);
+   ctx.clearRect(38,36,4,8);
+  }
+ }
 }
 function setLanguage(language){
  lang=language;
  document.documentElement.lang=lang;
  const l=locales[lang];
  for(const k of ['es','en'])$(k).setAttribute('aria-pressed',k===lang);
- $('sub').textContent=l.sub;
  $('download').textContent=android?l.install:l.file;
  $('head').textContent=$('howtext').textContent=l.how;
  $('note').textContent=l.note;
  $('close').setAttribute('aria-label',l.close);
  screenCanvas.setAttribute('aria-label',l.controls);
- for(const k of ['scene','mood']){
+ l.places=words[lang].places;
+ for(const k of ['place','scene','mood']){
   $(k).setAttribute('aria-label',l[k]);
   $(k).replaceChildren(...l[k+'s'].map((text,j)=>new Option(text,String(j))));
-  $(k).selectedIndex=k==='scene'?state.scene:moods.indexOf(state.mood);
+
  }
  $('tips').replaceChildren(...l.tips.map((line,k)=>{
   const b=document.createElement('button'),[obj,doIt]=line.split('|');
   b.innerHTML='<b>'+obj+'</b><span>'+doIt+' ↗</span>';
   b.onclick=()=>{$('guide').close();action(actions[k])};return b;
  }));
- [...$('looks').children].forEach((b,k)=>b.setAttribute('aria-label',b.title=words[lang].names[k]));
- choose(state.look);
+ refresh();draw(seconds());
 }
 async function setup(){
  logo();mountains();window.addEventListener('resize',mountains);
  await Promise.all(Object.values(sprites).flatMap(s=>s.frames.map(async(url,i)=>{
   const img=new Image();img.src='data:image/png;base64,'+url;await img.decode();s.frames[i]=img;
  })));
- for(let k=0;k<5;k++){
+ for(let k=0;k<9;k++){
   const b=document.createElement('button'),thumb=document.createElement('canvas');
-  thumb.width=80;thumb.height=74;
-  draw(1.6,{...state,look:k,scene:[2,1,3,0,3][k],sky:3});
-  const ctx=thumb.getContext('2d');ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(screenCanvas,36*6,0,88*6,81*6,0,0,80,74);
+  thumb.width=80;thumb.height=68;
   b.append(thumb);b.onclick=()=>choose(k);$('looks').append(b);
  }
+ const all=document.createElement('button');all.id='free';all.onclick=free;$('looks').append(all);
+ $('next').onclick=()=>saved?free():advance();
+ $('place').onchange=e=>{state.place=Number(e.target.value);draw(seconds())};
  for(const k of ['es','en'])$(k).onclick=()=>setLanguage(k);
  await prepareDownload();
  $('scene').onchange=e=>{state.scene=Number(e.target.value);draw(seconds())};

@@ -1,4 +1,4 @@
-// Smoke test for the standalone page. Pass --art to refresh the two project previews.
+// Smoke test for the standalone page. Pass --art to refresh the project previews.
 const {chromium}=require('playwright-core'), fs=require('fs'), path=require('path');
 const {pathToFileURL}=require('url'), assert=require('node:assert/strict');
 const zlib=require('node:zlib');
@@ -11,14 +11,16 @@ async function art(page,es){
   const frame=document.createElement('canvas');
   frame.width=480;frame.height=360;
   const sheet=document.createElement('canvas');
-  sheet.width=5*320+4*6;sheet.height=240;
+  sheet.width=972;sheet.height=732;
   const ctx=sheet.getContext('2d'),fg=frame.getContext('2d');
   ctx.imageSmoothingEnabled=fg.imageSmoothingEnabled=false;
   ctx.fillStyle='#131328';ctx.fillRect(0,0,sheet.width,sheet.height);
-  for(let i=0;i<5;i++){
-   draw(1.5,{...state,stamp:-10,look:i,scene:[2,1,3,0,3][i],sky:[2,2,3,3,2][i],day:i+1});
-   if(i===0)fg.drawImage(screenCanvas,0,0,480,360);
-   ctx.drawImage(screenCanvas,i*326,0,320,240);
+  draw(1.5,{...state,sky:2});
+  fg.drawImage(screenCanvas,0,0,480,360);
+  for(let i=0;i<9;i++){
+   draw(1.5,{...state,stamp:-10,pending:false,look:[0,1,2,5,6,7,3,4,8][i],
+    place:[0,1,2,2,0,1,1,2,0][i],scene:[2,3,1,0,1,2,1,2,3][i],sky:[2,2,3,3,3,3,1,3,2][i],day:i+1});
+   ctx.drawImage(screenCanvas,(i%3)*326,floor(i/3)*246,320,240);
   }
   return [png(frame),png(sheet)];
  });
@@ -52,20 +54,52 @@ async function art(page,es){
     const [download]=await Promise.all([p.waitForEvent('download',{timeout:5000}),trigger('#install')]);
     assert.ok(fs.readFileSync(await download.path()).equals(widget));
    }
-   for(let i=0;i<5;i++){
+   const sceneTap=async (x,y)=>{
+    const r=await p.locator('#game').boundingBox();
+    const xx=r.x+x*r.width/160,yy=r.y+y*r.height/120;
+    if(mobile)await p.touchscreen.tap(xx,yy);else await p.mouse.click(xx,yy);
+   };
+   assert.equal(await p.locator('#looks button:disabled').count(),8);
+   await sceneTap(140,56);
+   assert.ok(await p.evaluate(()=>state.act==='gift'&&state.visibleCount===1&&!state.pending));
+   await trigger('#next');
+   assert.ok(await p.evaluate(()=>state.pending&&state.day===2));
+   await trigger('#free');
+   assert.equal(await p.locator('#looks button:disabled').count(),0);
+   for(let i=0;i<9;i++){
     await trigger('#looks button:nth-child('+(i+1)+')');
-    assert.equal(await p.evaluate(()=>state.look),i);
+    assert.ok(await p.evaluate(i=>state.look===state.deck[i],i));
    }
    await trigger(mobile?'#en':'#es');
-   assert.equal(await p.textContent('#name'),mobile?'Goofy':'Tontito');
+   assert.equal(await p.locator('#looks button:first-child').getAttribute('title'),'Meimei · 1');
+   await trigger('#free');
+   assert.ok(await p.evaluate(()=>state.pending&&state.day===2&&state.visibleCount===1));
+   for(let i=1;i<9;i++){
+    await trigger('#looks button:nth-child('+(i+1)+')');
+    assert.equal(await p.evaluate(()=>state.visibleCount),i+1);
+    await trigger('#next');
+   }
+   assert.ok(await p.evaluate(()=>state.day===10&&!state.pending));
+   const later=await p.evaluate(()=>{
+    const ids=[];
+    for(let d=0;d<45;d++){
+     if(state.pending||state.visibleCount!==9)throw Error('Extra gift');
+     ids.push(state.look);advance();
+    }
+    return ids
+   });
+   assert.ok(later.every((v,i)=>i===0||v!==later[i-1]));
+   for(let i=0;i<45;i+=9)assert.equal(new Set(later.slice(i,i+9)).size,9);
+   for(let i=0;i<3;i++)await p.selectOption('#place',String(i));
    for(let i=0;i<7;i++)await p.selectOption('#mood',String(i));
    await p.selectOption('#mood','0');
    for(let i=0;i<4;i++)await p.selectOption('#scene',String(i));
+   await p.locator('#game').scrollIntoViewIfNeeded();
    const b=await p.locator('#game').boundingBox();
    const tx=x=>b.x+x*b.width/160,ty=y=>b.y+y*b.height/120;
    for(const [x,y,act] of [[50,70,'five'],[80,39,'pet'],[128,95,'feed'],[128,95,'full'],
      [18,94,'play'],[24,65,'nap'],[76,50,'dream'],[24,65,'wake'],[145,12,'sky'],
-     [70,112,'stats'],[140,112,'motion']]){
+     [12,24,'place'],[80,52,'boop'],[80,112,'album'],[28,20,'choose'],[20,112,'stats'],[140,112,'motion']]){
     if(mobile)await p.touchscreen.tap(tx(x),ty(y));
     else await p.mouse.click(tx(x),ty(y));
     assert.equal(await p.evaluate(()=>state.act),act);
@@ -79,9 +113,9 @@ async function art(page,es){
    assert.equal(await p.evaluate(()=>state.act),'five');
    const renders=await p.evaluate(()=>{
     let n=0;
-    for(let look=0;look<5;look++)for(let sky=1;sky<4;sky++)for(const mood of moods){
-     for(const act of ['','play','pet','feed','dream','five']){
-      draw(1.55,{...state,look,sky,mood,act,stamp:act?1.21:-10,reduced:false});n++;
+    for(let look=0;look<9;look++)for(let place=0;place<3;place++)for(let sky=1;sky<4;sky++)for(const mood of moods){
+     for(const act of ['','play','pet','feed','dream','five','boop','gift']){
+      draw(1.55,{...state,look,place,sky,mood,act,stamp:act?1.21:-10,reduced:false});n++;
      }
     }
     return n;

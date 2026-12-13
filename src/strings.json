@@ -1,12 +1,5 @@
 {
   "es": {
-    "names": [
-      "Meimei",
-      "Navideño",
-      "Alien",
-      "Travieso",
-      "Tontito"
-    ],
     "day": "Día",
     "meals": "Comidas",
     "pets": "Mimos",
@@ -68,17 +61,24 @@
         "Estoy lleno",
         "¡Ya comí!",
         "Barriguita"
+      ],
+      "boop": [
+        "¡Achís!",
+        "¿Mi nariz?",
+        "¡Salud!"
       ]
-    }
+    },
+    "album": "Álbum",
+    "open": "Abre el regalo",
+    "tomorrow": "Mañana a las 5",
+    "gift": "¡Nuevo!",
+    "places": [
+      "Montañas",
+      "Cerezos",
+      "Faro"
+    ]
   },
   "en": {
-    "names": [
-      "Meimei",
-      "Santa",
-      "Alien",
-      "Rascal",
-      "Goofy"
-    ],
     "day": "Day",
     "meals": "Meals",
     "pets": "Pets",
@@ -140,7 +140,21 @@
         "I'm full",
         "Just ate!",
         "Full belly"
+      ],
+      "boop": [
+        "Achoo!",
+        "My nose!",
+        "Bless me!"
       ]
-    }
+    },
+    "album": "Album",
+    "open": "Open your gift",
+    "tomorrow": "Tomorrow at 5",
+    "gift": "New!",
+    "places": [
+      "Mountains",
+      "Blossoms",
+      "Lighthouse"
+    ]
   }
 }

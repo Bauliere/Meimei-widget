@@ -41,8 +41,10 @@ function leopardArt(){
   }
   const rosette=['..111..','.12221.','012..21','01...10','.12.11.','..111..'];
   const small=['.01.','0121','11.1','.10.'];
-  for(let green=0;green<2;green++){
-    fur=green?lime:base;
+  const blush=['#261923','#452435','#6b4552','#955c69','#b87e82','#df9e9b','#ecc1b4','#ffded0','#ffefe2'];
+  for(let coat=0;coat<3;coat++){
+    const green=coat===1,rose=coat===2;
+    fur=[base,lime,blush][coat];
     // Barrel chest with a snowy ruff, a planted foreleg and a folded haunch.
     begin(68,46);
     both(()=>{
@@ -64,6 +66,12 @@ function leopardArt(){
     shape(0,41,44,43,38,49,34,59,34,65,39,65,43,61,45,46,45);
     oval(54,40,10,5,4);oval(54,39,9,4,6);box(48,37,11,3,7);
     box(51,40,1,4,3);box(58,40,1,4,3);
+    if(rose){
+      shape(0,46,17,55,12,59,12,63,17,54,16,49,19);
+      shape(0,44,24,56,20,60,21,56,24,45,27);
+      shape(1,43,30,56,26,58,27,46,33);
+      shape(0,29,22,34,25,38,22,36,28,34,30,32,28);
+    }
     save('torso');
     for(let bent=0;bent<3;bent++){
       begin(40,32);flip=true;
@@ -101,7 +109,6 @@ function leopardArt(){
       stamp(25,5,small);box(31,4,2,2,2);box(31,11,2,3,1);dot(34,16,1);
       stamp(16,9,small);stamp(11,13,['.112','122.','01..','1...']);
       shape(7,12,22,16,16,23,14,28,16,32,23,28,22,18,30);
-      shape(1,21,15,23,13,26,16,24,18,23,17);
       shape(4,9,23,14,21,28,27,33,32,31,38,19,41,11,38);
       shape(1,7,21,11,19,9,24,7,26);
       shape(2,7,28,13,26,18,28,12,29,9,32);
@@ -119,16 +126,50 @@ function leopardArt(){
     shape(0,31,35,33,33,42,33,44,35,39,40,36,40);
     shape(2,33,35,36,34,41,34,42,35,38,38,37,38);
     box(35,34,5,1,green?'#89b265':'#bc8899');box(37,39,2,3,0);
+    if(rose){
+      // Split plum mask, dark cheek stripes and two little chin markings.
+      shape(0,8,11,17,17,26,17,31,22,29,29,31,40,24,37,15,37,6,32,7,22);
+      shape('#8d4858',10,15,17,18,25,18,29,22,28,30,29,37,23,36,16,36,8,32,9,24);
+      shape('#c16d73',11,17,17,20,26,20,28,23,26,28,28,35,21,34,13,34,10,31,11,26);
+      line(8,29,13,27,0);line(12,27,27,27,1);line(10,32,17,34,1);
+      shape(0,50,31,58,32,66,30,60,34,55,35,52,34);
+      shape(0,57,37,68,33,64,37,59,39);
+      shape(0,8,35,19,39,15,40,11,38);
+      both(()=>{
+        shape(0,26,49,29,50,31,54,28,53);
+        box(30,6,2,5,1);line(29,8,31,11,0);
+      });
+    }
     save('face');
-    // Four separate toe beans, a heart-shaped pad and a dark wrist.
-    begin(35,33);
-    shape(0,2,4,14,1,24,8,29,14,33,23,30,29,23,31,16,31,6,26,1,18);
-    shape(3,4,5,14,3,23,8,28,15,31,23,29,27,24,30,17,29,7,25,3,18);
-    shape(5,16,6,23,10,28,16,30,23,25,26,15,24,6,19,4,11);
-    shape(7,19,7,22,9,27,17,28,22,25,20,25,22,20,17,18,20,15,14);
-    stamp(17,19,small);stamp(9,21,small);stamp(23,23,rosette);
-    shape(1,5,18,10,19,15,24,11,24,6,21);
-    save('arm');
+    // Each pose keeps the elbow planted relative to the chest. The tip
+    // disappears into the palm, even on the longest reach toward the yarn.
+    for(const [wx,wy] of [[21,22],[21,15],[12,21],[21,27]]){
+      begin(48,48);
+      const length=Math.hypot(34-wx,32-wy);
+      const u=(34-wx)/length,v=(32-wy)/length;
+      for(let y=0;y<48;y++)for(let x=0;x<48;x++){
+        const along=(x-wx)*u+(y-wy)*v;
+        const depth=-(x-wx)*v+(y-wy)*u;
+        const end=Math.max(-along,along-length,0);
+        const r=Math.hypot(depth,end);
+        const thick=10.7+2.4*Math.max(0,1-Math.max(0,along)/length);
+        if(r>=thick)continue;
+        let color=r>thick-1.55?0:depth>6||end>7?2:depth>3||end>5?3:depth>0||end>3?5:depth< -7?6:7;
+        if(r<thick-2.5&&along>4&&along<length-3){
+          if(depth< -3 && Math.abs(along-length*.61-depth*.28)<1.6)color=2;
+          if(depth>2&&Math.abs(along-length*.52+depth*.38)<2)color=1;
+        }
+        dot(x,y,color);
+      }
+      // Tufts merge into the ruff. Keep the darkest contour under the wrist.
+      shape(7,34,24,43,24,46,28,44,27,46,32,44,30,42,35,40,32,39,35,36,32);
+      shape(5,39,37,42,33,41,36,44,34,41,38,38,39);
+      shape(2,30,36,32,34,36,33,34,36,32,37);
+      shape(1,25,36,26,33,29,32,27,35);
+      line(36,29,39,28,3);
+      dot(37,30,3);
+      save('arm')
+    }
     begin(38,34);
     for(let k=0;k<4;k++){
       oval(19,20-Math.floor(k/2),16-k*.54,13-k*.58,[0,4,6,7][k]);
@@ -212,7 +253,7 @@ function leopardArt(){
   begin(12,11);stamp(0,0,['....00......','...0110.00..','...01200110.','...01101110.','...0110110..','...011110...','..011110....','001110......','01110.......','.000........'],['#2d2345','#f99e58','#ffdc88']);save('crumb');
   begin(40,6);box(0,2,40,2,'#33304e4d');box(3,1,34,4,'#312a5454');box(10,0,20,6,'#2f244a52');save('shade');
   begin(14,14);stamp(0,0,['..00.....00...','..00.....00...','000000.000000.','..00.....00...','..00.....00...','..............','..00.....00...','..00.....00...','000000.000000.','..00.....00...','..00.....00...'],['#fff7da']);save('shine');
-  for(let i=0;i<4;i++)saveScene(i);
+  for(let i=0;i<12;i++)saveScene(i);
   function saveScene(i){(art.alps??=[]).push(landscape(i))}
 
   return art

@@ -4,7 +4,7 @@ The [OWL bundle](widgets/bauliere/meimei/widget.owl) and [standalone demo](docs/
 
 ## Edit the widget
 
-- `src/leopard.js` draws the components of the leopard, the food and the toys on a pixel grid. `src/landscape.cjs` draws the four lighting conditions. The generated PNG layers live in `src/sprites.json`.
+- `src/leopard.js` draws the components of the leopard, the food and the toys on a pixel grid. `src/landscape.cjs` draws the four lighting conditions. `src/trinkets.js` supplies the headpieces and the two parts of the gift. `src/portraits.js` makes the album portraits. The generated PNG layers live in `src/sprites.json`.
 - `src/widget.template` owns the daily shuffle, saved care counters, time, system signals and touch targets. The browser uses selectable sample days and moods in `src/demo.js`. It does not access a phone's clock, battery or media session to simulate care.
 - `src/scene.txt` is the shared drawing routine. Keep one statement per line. The generator expands `blit`, `ink`, `label`, loop and rotation blocks into OWL and browser canvas calls.
 - `src/strings.json` contains the in-widget text. The store metadata is in `src/build.py` and the widget header.
@@ -14,6 +14,12 @@ From the project root, use Python 3.11 or newer to regenerate the OWL file, Span
 ```sh
 python src/build.py
 ```
+
+## Extending the collection
+
+Keep each published batch and its seed stable. The persistent `unlocked` value counts a prefix of the deck, so adding an ID to an old shuffle would change what returning players own. To add looks, give them new IDs, keep the current order as the first batch, then append a separate shuffled batch to `deck`. Keep the same state names and widget identity. `known` records the previous size and `lastGift` prevents a second grant on the same day.
+
+Update the portrait roster, album layout, demo sample days and tests alongside the new art. The first release of the album has nine slots. Check the upgrade with a completed collection and a partly filled one, including a long gap between visits.
 
 ## Verify a build
 
@@ -27,7 +33,7 @@ python tests/check.py path/to/owl.jar
 
 The Java test host runs the actual OWL code with simulated inputs. It checks drawing commands, gesture handling, persisted state, mood thresholds and the local daily rollover across a daylight saving change. It does not emulate Android's graphics driver or home screen.
 
-For browser tests or changes to the artwork, use Node.js 22 or newer with Playwright Core and Chromium. Set `CHROME_PATH` if using a local Chromium executable.
+For browser tests or changes to the artwork, use Node.js 22.2 or newer with Playwright Core and Chromium. Set `CHROME_PATH` if using a local Chromium executable.
 
 ```sh
 npm install --no-save --package-lock=false playwright-core

@@ -74,8 +74,8 @@ for raw in read("scene.txt").splitlines():
     web.append(indent+desktop)
 assert not rotations
 license_text=(ROOT/'LICENSE').read_text(encoding='utf8')
-desc="A pocket snow leopard with a paw up for high fives. Feed, pet and play through rain or snow. Five daily looks. github.com/Bauliere/Meimei-widget"
-meta={"widgets":{"bauliere/meimei":{"description":"Un leopardo de las nieves que levanta su patita. Dale de comer, acarícialo y juega bajo la lluvia o la nieve. Cinco aspectos diarios. github.com/Bauliere/Meimei-widget","source":{"description":desc}}}}
+desc="A pocket snow leopard with a paw up for high fives. Feed, pet and play through rain or snow. Unwrap nine daily looks across three landscapes. github.com/Bauliere/Meimei-widget"
+meta={"widgets":{"bauliere/meimei":{"description":"Un leopardo de las nieves que levanta su patita. Dale de comer, acarícialo y juega bajo la lluvia o la nieve. Nueve regalos y tres paisajes. github.com/Bauliere/Meimei-widget","source":{"description":desc}}}}
 write(ROOT/'i18n/es.json',json.dumps(meta,ensure_ascii=False,indent=2)+'\n')
 widget=read("widget.template").replace('@LICENSE@','\n'.join(('  // '+l).rstrip() for l in license_text.splitlines())).replace('@DESCRIPTION@',desc).replace('@STRINGS@','\n'.join(strings)).replace('@ASSETS@','\n'.join(assets)).replace('@SCENE@','\n'.join(native))
 write(DST/'widget.owl',widget)
